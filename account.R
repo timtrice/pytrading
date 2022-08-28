@@ -27,9 +27,6 @@ statements <- drive_ls(statement_directory)
 #` Read data
 trades <- map(.x = statements$id, .f = read_sheet, col_types = "c")
 
-#' Create a backup so I don't have to keep going into GD
-trades.bak <- trades
-
 #' Column names
 col_names <- c(
   "exec_time", "spread", "side", "qty", "pos_effect", "symbol", "exp", 
