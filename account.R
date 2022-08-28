@@ -78,5 +78,8 @@ trades <- mutate(trades, exp = dmy(exp))
 #' Convert qty, strike, price to numeric
 trades <- mutate(trades, across(c(qty, strike, price), as.numeric))
 
+#' Add account tag
+trades$account <- account
+
 # Write Data to GD ----
 sheet_write(trades, ss = statistics_ss, sheet = statistics_sheet)
