@@ -1,8 +1,11 @@
 # Libraries ----
+library(dplyr)
 library(glue)
 library(googledrive)
 library(googlesheets4)
+library(lubridate)
 library(purrr)
+library(tidyr)
 
 # Settings ----
 account <- "timtrice"
@@ -54,3 +57,26 @@ trades <- map2(
 trades <- map(trades, ~setNames(.x, col_names))
 
 trades <- data.table::rbindlist(trades)
+
+# Cleaning data ----
+
+#` Fill NA values from value above
+trades <- fill(trades, exec_time, spread, order_type, .direction = "down")
+
+#' Convert `exec_time` to mdy_hms format
+trades <- mutate(
+  trades, 
+  exec_time = parse_date_time(exec_time, orders = c("mdy HMS", "mdy HM"))
+)
+
+#' Convert `exp` to ymd format. This is going to generate warnings as futures 
+#' and stocks do not have expiration dates. I tried writing it to filter those 
+#' out using !(type %in% ...) but it kept generating the warnings. DOn't have 
+#' time to address right now...
+trades <- mutate(trades, exp = dmy(exp))
+
+#' Convert qty, strike, price to numeric
+trades <- mutate(trades, across(c(qty, strike, price), as.numeric))
+
+# Write Data to GD ----
+sheet_write(trades, ss = statistics_ss, sheet = statistics_sheet)
