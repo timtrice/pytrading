@@ -3,13 +3,14 @@ library(dplyr)
 library(glue)
 library(googledrive)
 library(googlesheets4)
+library(janitor)
 library(lubridate)
 library(purrr)
 library(tidyr)
 
 # Settings ----
-account <- "timtrice"
-# account <- "Paper"
+# account <- "timtrice"
+account <- "paper"
 
 # Variables ----
 
@@ -28,58 +29,159 @@ statement_directory <- glue("Financial/Trading/Account Statements/{account}")
 statements <- drive_ls(statement_directory)
 
 #` Read data
-trades <- map(.x = statements$id, .f = read_sheet, col_types = "c")
+statements <- map(.x = statements$id, .f = read_sheet, col_types = "c")
 
-#' Column names
-col_names <- c(
-  "exec_time", "spread", "side", "qty", "pos_effect", "symbol", "exp", 
-  "strike", "type", "price", "net_price", "order_type"
+# Consolidating Data ----
+
+# * Cash Balance ----
+
+#' Extract the "Cash Balance" piece which contains expired closeouts
+cb_start <- map_int(.x = statements, .f = ~which(. == "Cash Balance"))
+cb_end <- map_int(.x = statements, .f = ~which(. == "Futures Statements"))
+
+#' Only need the names from the first statement. Can probably hard code this 
+#' but...
+cb_names <- c(statements[[1]][cb_start[1] + 1,], recursive = TRUE)
+cb_names <- make_clean_names(cb_names)
+
+#' For some reason using `map2_df` works fine but the dates from the second 
+#' dataset become NA. But doing it as below works just fine. Will need to 
+#' dig deeper at a later time.
+cb <- map2(
+  .x = statements, 
+  .y = 1:length(statements), 
+  .f = ~.x[(cb_start[.y] + 2):(cb_end[.y] - 3),]
 )
 
-#` Find beginning of relevant segments ("Account Trade History") of each 
-#' dataset.
-start <- map_int(.x = trades, .f = ~which(. == "Account Trade History"))
+cb <- map(.x = cb, .f = setNames, nm = cb_names)
 
-#' Find end of relevant segments. Could be identified by "Profits and Losses" 
-#' or "Options" segment; this format varies.
-end <- map_int(
-  .x = trades, 
-  .f = ~min(which(. == "Profits and Losses" | . == "Options"))
+cb <- data.table::rbindlist(cb)
+
+# * * RAD ----
+#' Extract expired closeout positions from `cb`
+rads <- 
+  cb %>% 
+  filter(type == "RAD") %>% 
+  extract(
+    description, 
+    into = c("qty", "symbol", "exp", "strike", "type"), 
+    regex = paste0(
+      "^REMOVAL.*?(\\-?[.0-9]+)\\s([A-Z]{2,4}).*?([0-9]{1,2}\\s", 
+      "[A-Z]{3}\\s[0-9]{2})\\s([.0-9]+)\\s([A-Z]+).*?"
+    ), 
+    convert = TRUE
+  ) %>% 
+  select(date, time, qty:type) %>% 
+  mutate(price = 0)
+
+# * * Cleaning `rads` ----
+
+rads <- 
+  rads %>% 
+  mutate(
+    exec_time = parse_date_time(
+      paste(date, time), 
+      orders = c("mdy HMS", "mdy HM")
+    ), 
+    exp = dmy(exp), 
+    side = case_when(
+      qty > 0 ~ "BUY", 
+      qty < 0 ~ "SELL"
+    ), 
+    account = account
+  ) %>% 
+  select(
+    exec_time, account, symbol, strike, type, side, qty, price, exp
+  )
+
+# * Account Trade History ----
+
+#' Extract the "Account Trade History" piece which contains better-formatted 
+#' trades but it does not contain expired closeouts. 
+
+ath_start <- map_int(.x = statements, .f = ~which(.x == "Account Trade History"))
+ath_end <- map_int(.x = statements, .f = ~min(which(.x == "Profits and Losses" | .x == "Options")))
+
+ath_names <- c(statements[[1]][ath_start[1] + 1,], recursive = TRUE)
+ath_names <- make_clean_names(ath_names)
+
+ath <- map2(
+  .x = statements, 
+  .y = 1:length(statements), 
+  .f = ~.x[(ath_start[.y] + 2):(ath_end[.y] - 2),]
 )
 
-#` Subset relevant data
-trades <- map2(
-  .x = trades, 
-  .y = 1:length(trades), ~.x[(start[.y] + 2):(end[.y] - 2), 2:13]
-)
+ath <- map(.x = ath, .f = setNames, nm = ath_names)
 
-#' Rename all columns within each dataframe
-trades <- map(trades, ~setNames(.x, col_names))
+ath <- data.table::rbindlist(ath)
 
-trades <- data.table::rbindlist(trades)
-
-# Cleaning data ----
+# * * Cleaning `ath` ----
 
 #` Fill NA values from value above
-trades <- fill(trades, exec_time, spread, order_type, .direction = "down")
+ath <- fill(ath, exec_time, .direction = "down")
 
 #' Convert `exec_time` to mdy_hms format
-trades <- mutate(
-  trades, 
+ath <- mutate(
+  ath, 
   exec_time = parse_date_time(exec_time, orders = c("mdy HMS", "mdy HM"))
 )
 
 #' Convert `exp` to ymd format. This is going to generate warnings as futures 
 #' and stocks do not have expiration dates. I tried writing it to filter those 
-#' out using !(type %in% ...) but it kept generating the warnings. DOn't have 
+#' out using !(type %in% ...) but it kept generating the warnings. Don't have 
 #' time to address right now...
-trades <- mutate(trades, exp = dmy(exp))
+ath <- mutate(ath, exp = dmy(exp))
 
 #' Convert qty, strike, price to numeric
-trades <- mutate(trades, across(c(qty, strike, price), as.numeric))
+ath <- mutate(ath, across(c(qty, strike, price), as.numeric))
 
 #' Add account tag
-trades$account <- account
+ath$account <- account
+
+#' Reorder and drop unwanted cols
+ath <- 
+  ath %>% 
+  select(
+    exec_time, account, symbol, strike, type, side, qty, type, price, exp, 
+    strike
+  )
+
+# Data Binding and Cleaning ----
+
+trades <- bind_rows(ath, rads) %>% 
+  arrange(exec_time)
+
+#' Repeat each row of data.frame the number of times specified qty
+#' https://stackoverflow.com/questions/2894775/repeat-each-row-of-data-frame-the-number-of-times-specified-in-a-column
+trades <- trades[rep(seq_len(nrow(trades)), abs(as.numeric(trades$qty))),]
+
+#' Adjust quantity as we separated bunched trades into individual rows.
+trades <- 
+  trades %>% 
+  mutate(
+    qty = case_when(
+      side == "BUY" ~ 1, 
+      side == "SELL" ~ -1
+    )
+  )
+
+trades <- 
+  trades %>% 
+  pivot_wider(
+    id_cols = c(symbol, exp, strike, type, account), 
+    names_from = side, 
+    values_from = c(exec_time, qty, price), 
+    values_fn = list
+  ) %>%
+  unnest_longer(
+    col = c(exec_time_BUY:price_SELL)
+  ) %>% 
+  mutate(
+    pos_effect = case_when(
+      exec_time_BUY < exec_time_SELL ~ "open", 
+      exec_time_BUY > exec_time_SELL ~ "close"
+    )
+  )
 
 # Write Data to GD ----
 sheet_write(trades, ss = statistics_ss, sheet = statistics_sheet)
