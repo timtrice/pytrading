@@ -191,7 +191,8 @@ trades <-
 #' multiplier of 2. /MES and /M2K have a multiplier of 5. This has not changed 
 #' since I began trading futures but could at some point. These are the only 
 #' futures I have traded thus far. 
-trades %>% 
+trades <- 
+  trades %>% 
   # group_by(date = ymd(exec_time)) %>% 
   mutate(
     multiplier = case_when(
