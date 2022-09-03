@@ -16,13 +16,13 @@ account <- "paper"
 # Variables ----
 
 #' Statistics Google Workbook to write to
-statistics_ss <- "1FPzr-OX4Tfn9Oc5MVkM5tTSVI511P4Zs3bBDhfQbGnw"
+statistics_ss <- getOption("tt.statistics_ss")
 
 #' Statistics Google Sheet to write to within `statistics_sheet`
 statistics_sheet <- glue("Raw Transactions ({account})")
 
 #' Directory where statement(s) are held.
-statement_directory <- glue("Financial/Trading/Account Statements/{account}")
+statement_directory <- glue("{getOption('tt.statements_directory'){account}")
 
 # Obtaining Data ----
 
