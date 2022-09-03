@@ -10,8 +10,8 @@ library(stringr)
 library(tidyr)
 
 # Settings ----
-# account <- "timtrice"
-account <- "paper"
+account <- "timtrice"
+# account <- "paper"
 
 # Variables ----
 
@@ -22,7 +22,7 @@ statistics_ss <- getOption("tt.statistics_ss")
 statistics_sheet <- glue("Raw Transactions ({account})")
 
 #' Directory where statement(s) are held.
-statement_directory <- glue("{getOption('tt.statements_directory'){account}")
+statement_directory <- glue("{getOption('tt.statements_directory')}{account}")
 
 # Obtaining Data ----
 
@@ -178,11 +178,32 @@ trades <-
     col = c(exec_time_BUY:price_SELL)
   ) %>% 
   mutate(
-    pos_effect = case_when(
-      exec_time_BUY < exec_time_SELL ~ "open", 
-      exec_time_BUY > exec_time_SELL ~ "close"
+    exec_time_open = case_when(
+      exec_time_BUY < exec_time_SELL ~ exec_time_BUY,
+      TRUE ~ exec_time_SELL
+    ), 
+    exec_time_close = case_when(
+      exec_time_BUY < exec_time_SELL ~ exec_time_SELL, 
+      TRUE ~ exec_time_BUY 
+    ), 
+    qty_open = case_when(
+      exec_time_BUY < exec_time_SELL ~ qty_BUY,
+      TRUE ~ qty_SELL
+    ), 
+    qty_close = case_when(
+      exec_time_BUY < exec_time_SELL ~ qty_SELL, 
+      TRUE ~ qty_BUY 
+    ), 
+    price_open = case_when(
+      exec_time_BUY < exec_time_SELL ~ price_BUY,
+      TRUE ~ price_SELL
+    ), 
+    price_close = case_when(
+      exec_time_BUY < exec_time_SELL ~ price_SELL, 
+      TRUE ~ price_BUY 
     )
-  )
+  ) %>%
+  select(-c(exec_time_BUY:price_SELL))
 
 #' Certain positions will have multipliers for price. For example, while an 
 #' option is listed as "$0.39", that value is per share. There are 100 shares 
@@ -193,7 +214,6 @@ trades <-
 #' futures I have traded thus far. 
 trades <- 
   trades %>% 
-  # group_by(date = ymd(exec_time)) %>% 
   mutate(
     multiplier = case_when(
       type %in% c("CALL", "PUT") ~ 100, 
@@ -203,10 +223,7 @@ trades <-
       TRUE ~ 1
     ), 
     # P&L USD
-    pl_usd = case_when(
-      exec_time_BUY < exec_time_SELL ~ (price_SELL - price_BUY) * multiplier,
-      exec_time_BUY > exec_time_SELL ~ (price_BUY - price_SELL) * multiplier
-    )
+    pl_usd = (price_close - price_open) * multiplier
   )
 
 # Write Data to GD ----
