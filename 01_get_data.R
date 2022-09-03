@@ -223,7 +223,7 @@ trades <-
       TRUE ~ 1
     ), 
     # P&L USD
-    pl_usd = (price_close - price_open) * multiplier
+    pl_usd = (price_close - price_open) * multiplier * qty_open
   )
 
 # Write Data to GD ----
