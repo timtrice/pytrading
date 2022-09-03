@@ -6,6 +6,7 @@ library(googlesheets4)
 library(janitor)
 library(lubridate)
 library(purrr)
+library(stringr)
 library(tidyr)
 
 # Settings ----
@@ -180,6 +181,30 @@ trades <-
     pos_effect = case_when(
       exec_time_BUY < exec_time_SELL ~ "open", 
       exec_time_BUY > exec_time_SELL ~ "close"
+    )
+  )
+
+#' Certain positions will have multipliers for price. For example, while an 
+#' option is listed as "$0.39", that value is per share. There are 100 shares 
+#' in an option so the true value is $39. The multiplier is 100. The multiplier 
+#' on futures varies by broker and by the futures contract. /MNQ has a 
+#' multiplier of 2. /MES and /M2K have a multiplier of 5. This has not changed 
+#' since I began trading futures but could at some point. These are the only 
+#' futures I have traded thus far. 
+trades %>% 
+  # group_by(date = ymd(exec_time)) %>% 
+  mutate(
+    multiplier = case_when(
+      type %in% c("CALL", "PUT") ~ 100, 
+      str_detect(symbol, "/MNQ") ~ 2,
+      str_detect(symbol, "MES") ~ 5,
+      str_detect(symbol, "M2K") ~ 5,
+      TRUE ~ 1
+    ), 
+    # P&L USD
+    pl_usd = case_when(
+      exec_time_BUY < exec_time_SELL ~ (price_SELL - price_BUY) * multiplier,
+      exec_time_BUY > exec_time_SELL ~ (price_BUY - price_SELL) * multiplier
     )
   )
 
