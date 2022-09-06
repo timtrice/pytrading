@@ -16,13 +16,13 @@ account <- "timtrice"
 # Variables ----
 
 #' Statistics Google Workbook to write to
-statistics_ss <- getOption("tt.statistics_ss")
+statistics_ss <- Sys.getenv("gd_ss_statistics")
 
 #' Statistics Google Sheet to write to within `statistics_sheet`
 statistics_sheet <- glue("Raw Transactions ({account})")
 
 #' Directory where statement(s) are held.
-statement_directory <- glue("{getOption('tt.statements_directory')}{account}")
+statement_directory <- glue("{Sys.getenv('gd_statements_dir')}{account}")
 
 # Obtaining Data ----
 
@@ -100,8 +100,15 @@ rads <-
 #' Extract the "Account Trade History" piece which contains better-formatted 
 #' trades but it does not contain expired closeouts. 
 
-ath_start <- map_int(.x = statements, .f = ~which(.x == "Account Trade History"))
-ath_end <- map_int(.x = statements, .f = ~min(which(.x == "Profits and Losses" | .x == "Options")))
+ath_start <- map_int(
+  .x = statements, 
+  .f = ~which(.x == "Account Trade History")
+)
+
+ath_end <- map_int(
+  .x = statements, 
+  .f = ~min(which(.x == "Profits and Losses" | .x == "Options"))
+)
 
 ath_names <- c(statements[[1]][ath_start[1] + 1,], recursive = TRUE)
 ath_names <- make_clean_names(ath_names)
