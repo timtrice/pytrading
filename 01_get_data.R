@@ -191,12 +191,6 @@ trades <- fill(trades, date_time, ref_number, .direction = "down")
 #` Fill NA values from value above
 ath <- fill(ath, date_time, .direction = "down")
 
-#' Convert `exp` to ymd format. This is going to generate warnings as futures 
-#' and stocks do not have expiration dates. I tried writing it to filter those 
-#' out using !(type %in% ...) but it kept generating the warnings. Don't have 
-#' time to address right now...
-ath <- mutate(ath, exp = dmy(exp))
-
 #' Convert qty, strike, price to numeric
 ath <- mutate(ath, across(c(qty, strike, price), as.numeric))
 
