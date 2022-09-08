@@ -194,5 +194,13 @@ trades <- bind_rows(ath, rad) %>%
   arrange(date_time) %>% 
   mutate(account = account)
 
+#' Sum `qty` where all other vars are identical.
+trades <- 
+  trades %>% 
+  group_by(across(c(-qty))) %>% 
+  summarise(
+    qty = sum(qty)
+  )
+
 # Write Data to GD ----
 sheet_write(trades, ss = statistics_ss, sheet = statistics_sheet)
