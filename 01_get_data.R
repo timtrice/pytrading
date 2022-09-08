@@ -177,15 +177,10 @@ ath <-
     qty = as.integer(qty)
   ) %>% 
   mutate(across(.cols = c(strike, price), .fns = as.double)) %>% 
+  #' Really don't need expiry for futures. Date will vary by contract.
+  mutate(exp = if_else(spread == "FUTURE", NA_character_, exp)) %>% 
+  mutate(exp = dmy(exp)) %>% 
   select(date_time, symbol, side, pos_effect, qty, spread, exp, strike, type, price)
-
-trades <- left_join(
-  x = ath, 
-  y = trd, 
-  by = c("date_time", "symbol", "side", "qty")
-)
-
-trades <- fill(trades, date_time, ref_number, .direction = "down")
 
 # * * Cleaning `ath` ----
 
