@@ -179,9 +179,9 @@ ath <-
   select(date_time, symbol, side, pos_effect, qty, spread, exp, strike, type, price)
 
 trades <- left_join(
-  x = x, 
-  y = y, 
-  by = c("date_time", "symbol", "side", "qty",)
+  x = ath, 
+  y = trd, 
+  by = c("date_time", "symbol", "side", "qty")
 )
 
 trades <- fill(trades, date_time, ref_number, .direction = "down")
@@ -189,7 +189,7 @@ trades <- fill(trades, date_time, ref_number, .direction = "down")
 # * * Cleaning `ath` ----
 
 #` Fill NA values from value above
-ath <- fill(ath, exec_time, .direction = "down")
+ath <- fill(ath, date_time, .direction = "down")
 
 #' Convert `exp` to ymd format. This is going to generate warnings as futures 
 #' and stocks do not have expiration dates. I tried writing it to filter those 
