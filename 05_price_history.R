@@ -55,7 +55,7 @@ symbols <- df$symbol
 start_date <- as_date(df$date_open) - days(28)
 end_date <- as_date(df$date_close)
 
-ohlc <- map_dfr(
+price_history <- map_dfr(
   .x = 1:length(symbols), 
   .f = ~td_priceHistory(
     tickers = symbols[.x], 
@@ -65,4 +65,4 @@ ohlc <- map_dfr(
   ) 
 )
 
-write_csv(x = ohlc, file = here("./ohlc.csv"))
+saveRDS(price_history, file = here("./price_history.rds"))
