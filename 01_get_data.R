@@ -197,14 +197,6 @@ ath <- mutate(ath, across(c(qty, strike, price), as.numeric))
 #' Add account tag
 ath$account <- account
 
-#' Reorder and drop unwanted cols
-ath <- 
-  ath %>% 
-  select(
-    exec_time, account, symbol, strike, type, side, qty, type, price, exp, 
-    strike
-  )
-
 # Data Binding and Cleaning ----
 
 trades <- bind_rows(ath, rads) %>% 
