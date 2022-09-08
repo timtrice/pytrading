@@ -199,8 +199,8 @@ ath$account <- account
 
 # Data Binding and Cleaning ----
 
-trades <- bind_rows(ath, rads) %>% 
-  arrange(exec_time)
+trades <- bind_rows(ath, rad) %>% 
+  arrange(date_time)
 
 #' Repeat each row of data.frame the number of times specified qty
 #' https://stackoverflow.com/questions/2894775/repeat-each-row-of-data-frame-the-number-of-times-specified-in-a-column
