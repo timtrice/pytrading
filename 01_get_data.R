@@ -148,10 +148,11 @@ rad <-
     side = case_when(
       qty > 0 ~ "BUY", 
       qty < 0 ~ "SELL"
-    )
+    ), 
+    pos_effect = "EXPIRED"
   ) %>% 
   select(
-    date_time, symbol, strike, type, side, qty, price, exp
+    date_time, symbol, strike, type, side, qty, price, exp, pos_effect
   )
 
 # * Account Trade History ----
