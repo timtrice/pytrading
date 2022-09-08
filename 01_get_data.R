@@ -190,87 +190,9 @@ ath <- fill(ath, date_time, .direction = "down")
 #' Convert qty, strike, price to numeric
 ath <- mutate(ath, across(c(qty, strike, price), as.numeric))
 
-#' Add account tag
-ath$account <- account
-
-# Data Binding and Cleaning ----
-
 trades <- bind_rows(ath, rad) %>% 
-  arrange(date_time)
-
-#' Repeat each row of data.frame the number of times specified qty
-#' https://stackoverflow.com/questions/2894775/repeat-each-row-of-data-frame-the-number-of-times-specified-in-a-column
-trades <- trades[rep(seq_len(nrow(trades)), abs(as.numeric(trades$qty))),]
-
-#' Adjust quantity as we separated bunched trades into individual rows.
-trades <- 
-  trades %>% 
-  mutate(
-    qty = case_when(
-      side == "BUY" ~ 1, 
-      side == "SELL" ~ -1
-    )
-  )
-
-trades <- 
-  trades %>% 
-  pivot_wider(
-    id_cols = c(symbol, exp, strike, type, account), 
-    names_from = side, 
-    values_from = c(exec_time, qty, price), 
-    values_fn = list
-  ) %>%
-  unnest_longer(
-    col = c(exec_time_BUY:price_SELL)
-  ) %>% 
-  mutate(
-    exec_time_open = case_when(
-      exec_time_BUY < exec_time_SELL ~ exec_time_BUY,
-      TRUE ~ exec_time_SELL
-    ), 
-    exec_time_close = case_when(
-      exec_time_BUY < exec_time_SELL ~ exec_time_SELL, 
-      TRUE ~ exec_time_BUY 
-    ), 
-    qty_open = case_when(
-      exec_time_BUY < exec_time_SELL ~ qty_BUY,
-      TRUE ~ qty_SELL
-    ), 
-    qty_close = case_when(
-      exec_time_BUY < exec_time_SELL ~ qty_SELL, 
-      TRUE ~ qty_BUY 
-    ), 
-    price_open = case_when(
-      exec_time_BUY < exec_time_SELL ~ price_BUY,
-      TRUE ~ price_SELL
-    ), 
-    price_close = case_when(
-      exec_time_BUY < exec_time_SELL ~ price_SELL, 
-      TRUE ~ price_BUY 
-    )
-  ) %>%
-  select(-c(exec_time_BUY:price_SELL))
-
-#' Certain positions will have multipliers for price. For example, while an 
-#' option is listed as "$0.39", that value is per share. There are 100 shares 
-#' in an option so the true value is $39. The multiplier is 100. The multiplier 
-#' on futures varies by broker and by the futures contract. /MNQ has a 
-#' multiplier of 2. /MES and /M2K have a multiplier of 5. This has not changed 
-#' since I began trading futures but could at some point. These are the only 
-#' futures I have traded thus far. 
-trades <- 
-  trades %>% 
-  mutate(
-    multiplier = case_when(
-      type %in% c("CALL", "PUT") ~ 100, 
-      str_detect(symbol, "/MNQ") ~ 2,
-      str_detect(symbol, "MES") ~ 5,
-      str_detect(symbol, "M2K") ~ 5,
-      TRUE ~ 1
-    ), 
-    # P&L USD
-    pl_usd = (price_close - price_open) * multiplier * qty_open
-  )
+  arrange(date_time) %>% 
+  mutate(account = account)
 
 # Write Data to GD ----
 sheet_write(trades, ss = statistics_ss, sheet = statistics_sheet)
