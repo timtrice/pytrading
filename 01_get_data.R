@@ -140,7 +140,7 @@ rad <-
 rad <- 
   rad %>% 
   mutate(
-    exec_time = parse_date_time(
+    date_time = parse_date_time(
       paste(date, time), 
       orders = c("mdy HMS", "mdy HM")
     ), 
@@ -151,7 +151,7 @@ rad <-
     )
   ) %>% 
   select(
-    exec_time, symbol, strike, type, side, qty, price, exp
+    date_time, symbol, strike, type, side, qty, price, exp
   )
 
 # * Account Trade History ----
