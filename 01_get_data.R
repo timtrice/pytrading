@@ -11,9 +11,18 @@ library(readr)
 library(stringr)
 library(tidyr)
 
-# Settings ----
-account <- Sys.getenv("tda_real_account_number")
-account_statement <- here("./2022-AccountStatement.csv")
+files <- list.files(path = here("./raw_data/"), pattern = ".*AccountStatement.*")
+
+if (is_empty(files)) stop("There are no account statements in the data directory.")
+
+select_statement <- menu(
+  files, 
+  title = "Select statement."
+)
+
+account_statement <- here(glue("./raw_data/{files[select_statement]}"))
+
+account <- str_match(account_statement, pattern = ".+\\((.+)\\).+")[,2]
 
 #` Read data
 statement <- read_csv(
@@ -190,17 +199,27 @@ ath <- fill(ath, date_time, .direction = "down")
 #' Convert qty, strike, price to numeric
 ath <- mutate(ath, across(c(qty, strike, price), as.numeric))
 
-trades <- bind_rows(ath, rad) %>% 
-  arrange(date_time) %>% 
-  mutate(account = account)
+if (nrow(rad) > 0) {
+  trades <- bind_rows(ath, rad)
+  
+} else {
+  trades <- ath
+}
 
 #' Sum `qty` where all other vars are identical.
 trades <- 
   trades %>% 
+  arrange(date_time) %>% 
+  mutate(account = account) %>%
   group_by(across(c(-qty))) %>% 
   summarise(
     qty = sum(qty)
   )
 
-# Write Data to GD ----
-sheet_write(trades, ss = statistics_ss, sheet = statistics_sheet)
+trade_history <- readRDS(file = here("./trade_history.rds"))
+
+trade_history <- bind_rows(trades, trade_history)
+
+trade_history <- distinct(trade_history)
+
+saveRDS(object = trade_history, file = here("./trade_history.rds"))
