@@ -216,10 +216,10 @@ trades <-
     qty = sum(qty)
   )
 
-trade_history <- readRDS(file = here("./trade_history.rds"))
+trade_history <- readRDS(file = here("./data/trade_history.rds"))
 
 trade_history <- bind_rows(trades, trade_history)
 
 trade_history <- distinct(trade_history)
 
-saveRDS(object = trade_history, file = here("./trade_history.rds"))
+saveRDS(object = trade_history, file = here("./data/trade_history.rds"))
