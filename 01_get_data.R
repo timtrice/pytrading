@@ -225,3 +225,16 @@ trade_history <- bind_rows(trades, trade_history)
 trade_history <- distinct(trade_history)
 
 saveRDS(object = trade_history, file = here("./data/trade_history.rds"))
+
+trade_history %>% 
+  group_by(symbol, exp, strike, type) %>% 
+  mutate(qty_open = cumsum(qty)) %>%
+  ungroup() %>%
+  mutate(group = case_when(qty_open == 0 ~ row_number())) %>%
+  group_by(symbol) %>%
+  fill(group, .direction = "up") %>%
+  arrange(group, date_time) %>%
+  # View() %>%
+  # head() %>%
+  tail(n = 20L) %>%
+  {.}
