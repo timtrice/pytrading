@@ -75,7 +75,7 @@ trd <-
       #' call to broker).
       "^.*?(BOT|SOLD)\\s",
       #' `qty` with a preceding "+" or "-" symbol
-      "([\\+\\-0-9]+)\\s",
+      "([\\+\\-,0-9]+)\\s",
       #' `spread`. Optional. Would be text like "CALENDAR", "VERTICAL", or
       #' "STRANGLE". There are other types.
       #'
