@@ -209,12 +209,14 @@ if (nrow(rad) > 0) {
 #' Sum `qty` where all other vars are identical.
 trades <- 
   trades %>% 
-  arrange(date_time) %>% 
-  mutate(account = account) %>%
+  arrange(date_time) %>%
+  #' Some symbols may have leading or trailing whitespace. 
+  mutate(symbol = trimws(symbol, which = "both")) %>% 
   group_by(across(c(-qty))) %>% 
   summarise(
     qty = sum(qty)
-  )
+  ) %>% 
+  mutate(account = account)
 
 trade_history <- readRDS(file = here("./data/trade_history.rds"))
 
