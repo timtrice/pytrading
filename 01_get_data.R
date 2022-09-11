@@ -18,18 +18,29 @@ if (is_empty(files))
 
 accounts <- map(.x = files, .f = str_match, pattern = ".+\\((.+)\\).+")
 
-trade_history <- map2_df(
-  .x = files, 
-  .y = accounts, 
-  .f = ~rameritrade:::get_trades(file = .x, tag = .y[,2])
+trds <- map2_df(
+  .x = files,
+  .y = accounts,
+  .f = ~rameritrade:::td_get_trades(file = .x, tag = .y[,2])
 )
 
-#' Add UUID's to each group of trades. This is not static so need to find a 
-#' workaround.
-trade_history <- 
-  trade_history %>% 
-  group_by(symbol, exp, strike, type, tag) %>% 
-  mutate(uuid = case_when(row_number() == 1L ~ uuid::UUIDgenerate(use.time = FALSE, output = "string"))) %>%
-  fill(uuid, .direction = "down")
+saveRDS(object = trds, file = here("./data/trds.rds"))
 
-saveRDS(object = trade_history, file = here("./data/trade_history.rds"))
+ath <- map2_df(
+  .x = files, 
+  .y = accounts, 
+  .f = ~rameritrade:::td_account_trade_history(
+    file = .x, 
+    tag = .y[,2]
+  )
+)
+
+ath <- rameritrade:::td_reorganize_ath(ath)
+
+ath <- 
+  ath %>% 
+  group_by(as_date(date_time_open), symbol, exp, strike, type, tag) %>% 
+  mutate(uuid = uuid::UUIDgenerate(use.time = FALSE, output = "string")) %>% 
+  ungroup()
+
+saveRDS(object = ath, file = here("./data/ath.rds"))
