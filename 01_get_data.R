@@ -43,4 +43,16 @@ ath <-
   mutate(uuid = uuid::UUIDgenerate(use.time = FALSE, output = "string")) %>% 
   ungroup()
 
+ath <- 
+  ath %>% 
+  mutate(
+    multiplier = case_when(
+      type %in% c("CALL", "PUT") ~ 100, 
+      type == "FUTURE" & str_detect(symbol, "M2K|MES") ~ 5, 
+      type == "FUTURE" & str_detect(symbol, "MNQ") ~ 2, 
+      TRUE ~ 1
+    ), 
+    pl_usd = (price_close - price_open) * multiplier * qty_open
+  )
+
 saveRDS(object = ath, file = here("./data/ath.rds"))
