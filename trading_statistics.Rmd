@@ -1,0 +1,300 @@
+---
+title: "Trading Statistics"
+output: html_document
+date: "`r format(Sys.time(), '%d %B, %Y')`"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, 
+  error = FALSE, 
+  include = TRUE, 
+  message = FALSE, 
+  warning = FALSE
+)
+```
+
+```{r libaries}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(knitr)
+library(lubridate)
+library(purrr)
+library(scales)
+library(stringr)
+```
+
+```{r data}
+ath <- readRDS(file = here("./data/ath.rds"))
+
+ath <- 
+  ath %>% 
+  filter(tag == Sys.getenv("tda_real_account_number")) %>% 
+  mutate(
+    multiplier = case_when(
+      type %in% c("CALL", "PUT") ~ 100, 
+      type == "FUTURE" & str_detect(symbol, "M2K|MES") ~ 5, 
+      type == "FUTURE" & str_detect(symbol, "MNQ") ~ 2, 
+      TRUE ~ 1
+    ), 
+    pl_usd = (price_close - price_open) * multiplier * qty_open
+  )
+```
+
+## Trades
+
+```{r trades}
+ath %>% 
+  group_by(uuid) %>% 
+  summarise(
+    open_date = min(date_time_open), 
+    close_date = max(date_time_close), 
+    symbol = first(symbol), 
+    volume = sum(abs(qty_open), na.rm = TRUE), 
+    side = first(side_open), 
+    entry_price = first(price_open), 
+    exit_price = last(price_close), 
+    pl = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  ungroup() %>% 
+  select(-uuid) %>%
+  arrange(open_date) %>% 
+  kable(format = "simple")
+```
+
+## All-Time Stats {.tabset}
+
+### All
+
+```{r}
+ath %>% 
+  filter(
+    !is.na(date_time_close)
+  ) %>% 
+  summarise(
+    pl = dollar(sum(pl_usd, na.rm = TRUE), accuracy = 0.01),
+    avg_win = dollar(mean(pl_usd[pl_usd > 0], na.rm = TRUE), accuracy = 0.01),
+    avg_loss = dollar(mean(pl_usd[pl_usd <= 0], na.rm = TRUE), accuracy = 0.01),
+    total_trades = n(),
+    winning_trades = sum(pl_usd > 0, na.rm = TRUE),
+    losing_trades = sum(pl_usd < 0, na.rm = TRUE),
+    largest_gain = dollar(max(pl_usd[pl_usd > 0], na.rm = TRUE), accuracy = 0.01),
+    largest_loss = dollar(min(pl_usd[pl_usd <= 0], na.rm = TRUE), accuracy = 0.01),
+    win_rate = percent(winning_trades/total_trades, accuracy = 0.01),
+    profit_factor = number(sum(pl_usd[pl_usd > 0], na.rm = TRUE)/sum(pl_usd[pl_usd <= 0], na.rm = TRUE) * -1, accuracy = 0.01)
+  ) %>%
+  kable(format = "simple")
+```
+
+### Longs
+
+```{r}
+ath %>% 
+  filter(
+    !is.na(date_time_close), 
+    side_open == "BTO"
+  ) %>% 
+  summarise(
+    pl = dollar(sum(pl_usd, na.rm = TRUE), accuracy = 0.01),
+    avg_win = dollar(mean(pl_usd[pl_usd > 0], na.rm = TRUE), accuracy = 0.01),
+    avg_loss = dollar(mean(pl_usd[pl_usd <= 0], na.rm = TRUE), accuracy = 0.01),
+    total_trades = n(),
+    winning_trades = sum(pl_usd > 0, na.rm = TRUE),
+    losing_trades = sum(pl_usd < 0, na.rm = TRUE),
+    largest_gain = dollar(max(pl_usd[pl_usd > 0], na.rm = TRUE), accuracy = 0.01),
+    largest_loss = dollar(min(pl_usd[pl_usd <= 0], na.rm = TRUE), accuracy = 0.01),
+    win_rate = percent(winning_trades/total_trades, accuracy = 0.01),
+    profit_factor = number(sum(pl_usd[pl_usd > 0], na.rm = TRUE)/sum(pl_usd[pl_usd <= 0], na.rm = TRUE) * -1, accuracy = 0.01)
+  ) %>%
+  kable(format = "simple")
+```
+
+### Shorts
+
+```{r}
+ath %>% 
+  filter(
+    !is.na(date_time_close), 
+    side_open == "STO"
+  ) %>% 
+  summarise(
+    pl = dollar(sum(pl_usd, na.rm = TRUE), accuracy = 0.01),
+    avg_win = dollar(mean(pl_usd[pl_usd > 0], na.rm = TRUE), accuracy = 0.01),
+    avg_loss = dollar(mean(pl_usd[pl_usd <= 0], na.rm = TRUE), accuracy = 0.01),
+    total_trades = n(),
+    winning_trades = sum(pl_usd > 0, na.rm = TRUE),
+    losing_trades = sum(pl_usd < 0, na.rm = TRUE),
+    largest_gain = dollar(max(pl_usd[pl_usd > 0], na.rm = TRUE), accuracy = 0.01),
+    largest_loss = dollar(min(pl_usd[pl_usd <= 0], na.rm = TRUE), accuracy = 0.01),
+    win_rate = percent(winning_trades/total_trades, accuracy = 0.01),
+    profit_factor = number(sum(pl_usd[pl_usd > 0], na.rm = TRUE)/sum(pl_usd[pl_usd <= 0], na.rm = TRUE) * -1, accuracy = 0.01)
+  ) %>%
+  kable(format = "simple")
+```
+
+## Gross Daily P&L {.tabset}
+
+### All 
+
+```{r, eval = FALSE}
+trades %>% 
+  group_by(date = floor_date(exec_time_close, unit = "day")) %>% 
+  summarise(
+    pl = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  ggplot() +
+  geom_bar(aes(x = date, y = pl), stat = "identity")
+```
+
+### Longs
+
+```{r, eval = FALSE}
+trades %>% 
+  filter(qty_open > 0) %>% 
+  group_by(date = floor_date(exec_time_close, unit = "day")) %>% 
+  summarise(
+    pl = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  ggplot() +
+  geom_bar(aes(x = date, y = pl), stat = "identity")
+```
+
+### Shorts
+
+```{r, eval = FALSE}
+trades %>% 
+  filter(qty_open < 0) %>% 
+  group_by(date = floor_date(exec_time_close, unit = "day")) %>% 
+  summarise(
+    pl = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  ggplot() +
+  geom_bar(aes(x = date, y = pl), stat = "identity")
+```
+
+## Gross Cumulative P&L {.tabset}
+
+### All
+
+```{r, eval = FALSE}
+trades %>% 
+  group_by(date = floor_date(exec_time_close, unit = "day")) %>% 
+  summarise(
+    pl = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  ggplot() +
+  geom_line(aes(x = date, y = cumsum(pl)))
+```
+
+### Longs
+
+```{r, eval = FALSE}
+trades %>% 
+  filter(qty_open > 0) %>% 
+  group_by(date = floor_date(exec_time_close, unit = "day")) %>% 
+  summarise(
+    pl = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  ggplot() +
+  geom_line(aes(x = date, y = cumsum(pl)))
+```
+
+### Shorts
+
+```{r, eval = FALSE}
+trades %>% 
+  filter(qty_open < 0) %>% 
+  group_by(date = floor_date(exec_time_close, unit = "day")) %>% 
+  summarise(
+    pl = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  ggplot() +
+  geom_line(aes(x = date, y = cumsum(pl)))
+```
+
+## Performance by Symbol - Top 20 {.tabset}
+
+### All 
+
+```{r, eval = FALSE}
+trades %>% 
+  group_by(symbol) %>% 
+  summarise(
+    sum = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  arrange(desc(sum)) %>% 
+  slice_head(n = 20L) %>% 
+  kable(format = "simple")
+```
+
+### Longs
+
+```{r, eval = FALSE}
+trades %>% 
+  filter(qty_open > 0) %>%
+  group_by(symbol) %>% 
+  summarise(
+    sum = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  arrange(desc(sum)) %>% 
+  slice_head(n = 20L) %>% 
+  kable(format = "simple")
+```
+
+### Shorts
+
+```{r, eval = FALSE}
+trades %>% 
+  filter(qty_open < 0) %>% 
+  group_by(symbol) %>% 
+  summarise(
+    sum = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  arrange(desc(sum)) %>% 
+  slice_head(n = 20L) %>% 
+  kable(format = "simple")
+```
+
+## Performance by Symbol - Bottom 20 {.tabset}
+
+### All 
+
+```{r, eval = FALSE}
+trades %>% 
+  group_by(symbol) %>% 
+  summarise(
+    sum = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  arrange(sum) %>% 
+  slice_head(n = 20L) %>% 
+  kable(format = "simple")
+```
+
+### Longs
+
+```{r, eval = FALSE}
+trades %>% 
+  filter(qty_open > 0) %>% 
+  group_by(symbol) %>% 
+  summarise(
+    sum = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  arrange(sum) %>% 
+  slice_head(n = 20L) %>% 
+  kable(format = "simple")
+```
+
+### Shorts
+
+```{r, eval = FALSE}
+trades %>% 
+  filter(qty_open < 0) %>% 
+  group_by(symbol) %>% 
+  summarise(
+    sum = sum(pl_usd, na.rm = TRUE)
+  ) %>% 
+  arrange(sum) %>% 
+  slice_head(n = 20L) %>% 
+  kable(format = "simple")
+```
