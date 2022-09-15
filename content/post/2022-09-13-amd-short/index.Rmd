@@ -14,11 +14,11 @@ uuid:
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
-  echo = TRUE, 
+  echo = FALSE, 
   error = FALSE, 
   include = TRUE, 
-  message = TRUE, 
-  warning = TRUE, 
+  message = FALSE, 
+  warning = FALSE, 
   fig.width = 10
 )
 ```
@@ -58,7 +58,7 @@ strategy <- uuid
 portfolio <- strategy
 account <- strategy
 ```
-a
+
 Intro
 
 ```{r data}
@@ -85,12 +85,12 @@ d1 <-
     get = "stock.prices", 
     from = strptime(
       entry_time, 
-      format = "%F %T", 
+      format = "%F", 
       tz = "America/Chicago"
     )- years(1), 
     to = strptime(
       exit_time, 
-      format = "%F %T", 
+      format = "%F", 
       tz = "America/Chicago"
     ) + days(1)
   )
@@ -103,8 +103,8 @@ m5 <-
   c(market, sector, stock) %>%
   td_priceHistory(
     freq = "5min",
-    startDate = strptime(entry_time, format = "%F %T") - days(30),
-    endDate = strptime(exit_time, format = "%F %T") - days(1)
+    startDate = strptime(entry_time, format = "%F") - days(30),
+    endDate = strptime(exit_time, format = "%F")
   )
 
 #' Need quality check as the dates entered into the function above may not 
@@ -327,7 +327,7 @@ d1 %>%
   )
 ```
 
-```{r d1_trv, fig.cap = "True Relative Volume (D1"}
+```{r d1_trv, fig.cap = "True Relative Volume (D1)"}
 d1_entry_trv_stock <- d1$trv_10_stock[d1$date == strptime(entry_time, format = "%F")]
 d1_exit_trv_stock <- d1$trv_10_stock[d1$date == strptime(exit_time, format = "%F")]
 
@@ -480,9 +480,9 @@ m5.xts <- xts(
 ```
 
 ```{r m5_xts_chart, dev = "png", fig.show = "hide"}
-m5_start_index <- which(index(m5.xts) == floor_date(strptime(entry_time, format = "%F %T", tz = "America/New_York"), unit = minutes(5)))
+m5_start_index <- which(index(m5.xts) == floor_date(strptime(entry_time, format = "%F %T", tz = "America/Chicago"), unit = minutes(5)))
 m5_entry_price <- m5.xts[m5_start_index]$high_stock[[1]]
-m5_end_index <- which(index(m5.xts) == floor_date(strptime(exit_time, format = "%F %T", tz = "America/New_York"), unit = minutes(5)))
+m5_end_index <- which(index(m5.xts) == floor_date(strptime(exit_time, format = "%F %T", tz = "America/Chicago"), unit = minutes(5)))
 m5_exit_price <- m5.xts[m5_end_index]$low_stock[[1]]
 
 candleChart(
@@ -507,11 +507,11 @@ candleChart(
 )
 ```
 
-![AMD - `r floor_date(strptime(exit_time, format = '%F'), unit = "day")` - D1](`r knitr::fig_chunk('m5_xts_chart', 'png')`)
+![AMD - `r floor_date(strptime(exit_time, format = '%F'), unit = "day")` - M5](`r knitr::fig_chunk('m5_xts_chart', 'png')`)
 
 ```{r m5_trs, fig.cap = "True Relative Strength (M5)"}
-m5_entry_trs_stock <- m5$trs_10_stock[m5$date_time == floor_date(strptime(entry_time, format = "%F %T", tz = "America/New_York"), unit = minutes(5))]
-m5_exit_trs_stock <- m5$trs_10_stock[m5$date_time == floor_date(strptime(exit_time, format = "%F %T", tz = "America/New_York"), unit = minutes(5))]
+m5_entry_trs_stock <- m5$trs_10_stock[m5$date_time == floor_date(strptime(entry_time, format = "%F %T", tz = "America/Chicago"), unit = minutes(5))]
+m5_exit_trs_stock <- m5$trs_10_stock[m5$date_time == floor_date(strptime(exit_time, format = "%F %T", tz = "America/Chicago"), unit = minutes(5))]
 
 m5 %>% 
   pivot_longer(
@@ -525,15 +525,13 @@ m5 %>%
     date_time >= floor_date(strptime(entry_time, format = "%F %T"), unit = minutes(5))
   ) %>% 
   mutate(
-    n = row_number(), 
-    date_time = factor(date_time)
+    n = row_number()
   ) %>% 
-  View()
-  ggplot(aes(x = date_time, y = trs_10, color = symbol)) +
+  ggplot(aes(x = n, y = trs_10, color = symbol)) +
   geom_line() +
   geom_hline(yintercept = 0, color = "black") + 
-  # geom_point(aes(x = 1, y = m5_entry_trs_stock), col = "black", fill = "red", pch = 25, size = 2.5) + 
-  # geom_point(aes(x = 77, y = m5_exit_trs_stock), col = "black", fill = "green", pch = 24, size = 2.5) + 
+  geom_point(aes(x = 1, y = m5_entry_trs_stock), col = "black", fill = "red", pch = 25, size = 2.5) +
+  geom_point(aes(x = 77, y = m5_exit_trs_stock), col = "black", fill = "green", pch = 24, size = 2.5) +
   # scale_x_date(
   #   date_breaks = "1 month",
   #   date_minor_breaks = "1 week",
@@ -553,8 +551,8 @@ m5 %>%
 ```
 
 ```{r m5_trv, fig.cap = "True Relative Volume (M5)"}
-m5_entry_trv_stock <- m5$trv_10_stock[m5$date_time == floor_date(strptime(entry_time, format = "%F %T", tz = "America/New_York"), unit = minutes(5))]
-m5_exit_trv_stock <- m5$trv_10_stock[m5$date_time == floor_date(strptime(exit_time, format = "%F %T", tz = "America/New_York"), unit = minutes(5))]
+m5_entry_trv_stock <- m5$trv_10_stock[m5$date_time == floor_date(strptime(entry_time, format = "%F %T", tz = "America/Chicago"), unit = minutes(5))]
+m5_exit_trv_stock <- m5$trv_10_stock[m5$date_time == floor_date(strptime(exit_time, format = "%F %T", tz = "America/Chicago"), unit = minutes(5))]
 
 m5 %>% 
   pivot_longer(
@@ -678,7 +676,7 @@ chart.Posn(Portfolio = portfolio)
 ```{r mae}
 chart.ME(Portfolio = portfolio, Symbol = stock, type = "MAE")
 ```
-a
+
 The Maximum Adverse Excursion (MAE) measures the potential loss or distance a trade has moved against you.
 
 ```{r mfe}
