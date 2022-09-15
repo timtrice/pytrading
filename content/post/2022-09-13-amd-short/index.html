@@ -1,0 +1,622 @@
+---
+title: Swing Trading AMD Short on Relative Weakness
+author: Tim Trice
+date: '2022-09-13'
+slug: amd-short
+categories:
+  - Trade Analysis
+tags:
+  - AMD
+  - Relative Weakness
+uuid:
+  - "1982fd46-2a0c-41a7-814e-bb47d114ce1e"
+---
+
+
+
+<pre class="r"><code>library(dplyr)</code></pre>
+<pre><code>## 
+## Attaching package: &#39;dplyr&#39;</code></pre>
+<pre><code>## The following objects are masked from &#39;package:stats&#39;:
+## 
+##     filter, lag</code></pre>
+<pre><code>## The following objects are masked from &#39;package:base&#39;:
+## 
+##     intersect, setdiff, setequal, union</code></pre>
+<pre class="r"><code>library(ggplot2)
+library(glue)
+library(here)</code></pre>
+<pre><code>## here() starts at /home/timtrice/Projects/trading</code></pre>
+<pre class="r"><code>library(lubridate)</code></pre>
+<pre><code>## 
+## Attaching package: &#39;lubridate&#39;</code></pre>
+<pre><code>## The following objects are masked from &#39;package:base&#39;:
+## 
+##     date, intersect, setdiff, union</code></pre>
+<pre class="r"><code>library(quantmod)</code></pre>
+<pre><code>## Loading required package: xts</code></pre>
+<pre><code>## Loading required package: zoo</code></pre>
+<pre><code>## 
+## Attaching package: &#39;zoo&#39;</code></pre>
+<pre><code>## The following objects are masked from &#39;package:base&#39;:
+## 
+##     as.Date, as.Date.numeric</code></pre>
+<pre><code>## 
+## Attaching package: &#39;xts&#39;</code></pre>
+<pre><code>## The following objects are masked from &#39;package:dplyr&#39;:
+## 
+##     first, last</code></pre>
+<pre><code>## Loading required package: TTR</code></pre>
+<pre><code>## Registered S3 method overwritten by &#39;quantmod&#39;:
+##   method            from
+##   as.zoo.data.frame zoo</code></pre>
+<pre class="r"><code>library(quantstrat)</code></pre>
+<pre><code>## Loading required package: blotter</code></pre>
+<pre><code>## Loading required package: FinancialInstrument</code></pre>
+<pre><code>## Loading required package: PerformanceAnalytics</code></pre>
+<pre><code>## 
+## Attaching package: &#39;PerformanceAnalytics&#39;</code></pre>
+<pre><code>## The following object is masked from &#39;package:graphics&#39;:
+## 
+##     legend</code></pre>
+<pre><code>## Loading required package: foreach</code></pre>
+<pre class="r"><code>library(rameritrade)
+library(tidyquant)
+library(tidyr)</code></pre>
+<pre><code>## 
+## Attaching package: &#39;tidyr&#39;</code></pre>
+<pre><code>## The following object is masked from &#39;package:FinancialInstrument&#39;:
+## 
+##     spread</code></pre>
+<pre class="r"><code>stock &lt;- &quot;AMD&quot;
+sector &lt;- &quot;XLK&quot;
+market &lt;- &quot;SPY&quot;
+entry_time &lt;- &quot;2022-09-12 10:44:45&quot; #&#39; America/Chicago
+entry_price &lt;- 84.26
+exit_time &lt;- &quot;2022-09-13 10:32:36&quot; #&#39; America/Chicago
+exit_price &lt;- 78.69
+shares &lt;- 1
+uuid &lt;- &quot;1982fd46-2a0c-41a7-814e-bb47d114ce1e&quot;</code></pre>
+<p>a
+Intro</p>
+<pre class="r"><code>d1_data_loc &lt;- here(glue(&quot;./data/d1_{uuid}.rds&quot;))
+m5_data_loc &lt;- here(glue(&quot;./data/m5_{uuid}.rds&quot;))
+
+if (file.exists(d1_data_loc)) d1 &lt;- readRDS(d1_data_loc)
+if (file.exists(m5_data_loc)) m5 &lt;- readRDS(m5_data_loc)</code></pre>
+<pre class="r"><code>refresh_token &lt;- readRDS(file = here(&quot;./data/tda_token.rds&quot;))
+#&#39; Generate new access token
+access_token &lt;- td_auth_accessToken(
+  consumerKey = Sys.getenv(&quot;tda_consumer_key&quot;), 
+  refreshToken = refresh_token
+)</code></pre>
+<pre class="r"><code>d1 &lt;- 
+  c(market, sector, stock) %&gt;% 
+  tq_get(
+    get = &quot;stock.prices&quot;, 
+    from = strptime(
+      entry_time, 
+      format = &quot;%F %T&quot;, 
+      tz = &quot;America/Chicago&quot;
+    )- years(1), 
+    to = strptime(
+      exit_time, 
+      format = &quot;%F %T&quot;, 
+      tz = &quot;America/Chicago&quot;
+    ) + days(1)
+  )
+
+saveRDS(d1, file = here(glue(&quot;./data/d1_{uuid}.rds&quot;)))</code></pre>
+<pre class="r"><code>m5 &lt;-
+  c(market, sector, stock) %&gt;%
+  td_priceHistory(
+    freq = &quot;5min&quot;,
+    startDate = strptime(entry_time, format = &quot;%F %T&quot;) - days(30),
+    endDate = strptime(exit_time, format = &quot;%F %T&quot;) - days(1)
+  )
+
+#&#39; Need quality check as the dates entered into the function above may not 
+#&#39; exist in the dataset returned. Specifically identify if the `entry_time` 
+#&#39; and `exit_time`, rounded down to the nearest five minutes, are in the data. 
+#&#39; It is not related to timezone or anything. It&#39;s something with the 
+#&#39; `rameritrade` package.
+n_entry &lt;- which(
+  m5$date_time == floor_date(
+    strptime(entry_time, format = &quot;%F %T&quot;, tz = &quot;America/New_York&quot;), 
+    unit = minutes(5)
+  )
+)
+
+n_exit &lt;- which(
+  m5$date_time == floor_date(
+    strptime(exit_time, format = &quot;%F %T&quot;, tz = &quot;America/New_York&quot;), 
+    unit = minutes(5)
+  )
+)
+
+if (length(n_entry) == 0) stop(&quot;Entry time not in m5 dataset.&quot;)
+
+if (length(n_exit) == 0) stop(&quot;Exit time not in m5 dataset.&quot;)
+
+saveRDS(m5, file = here(glue(&quot;./data/m5_{uuid}.rds&quot;)))</code></pre>
+<pre class="r"><code>#&#39; Need to get price history for market, sector, and symbol. Need historical 
+#&#39; daily data that can only be obtained from yahoo (TDA only goes to one year 
+#&#39; back) and intraday data for the five days prior to the trade opening (from 
+#&#39; TDA).
+
+d1 &lt;- 
+  d1 %&gt;% 
+  mutate(
+    symbol = case_when(
+      symbol == market ~ &quot;market&quot;, 
+      symbol == sector ~ &quot;sector&quot;, 
+      symbol == stock ~ &quot;stock&quot;
+    )
+  )
+
+#&#39; Need to calculate the true movement of the stock versus the market and the 
+#&#39; sector by price
+d1 &lt;-
+  d1 %&gt;% 
+  group_by(symbol) %&gt;% 
+  mutate(change = close - lag(close)) %&gt;% 
+  tq_mutate(
+    select = c(high, low, close), 
+    mutate_fun = ATR, 
+    n = 10L
+  ) %&gt;% 
+  select(-c(tr, ATR, ATR..1)) %&gt;% 
+  mutate(tc = change/atr) %&gt;% 
+  pivot_wider(
+    id_cols = date,
+    names_from = symbol,
+    values_from = open:tc
+  ) %&gt;%
+  mutate(
+    trs_sector = tc_sector - tc_market,
+    trs_stock = tc_stock - tc_market
+  ) %&gt;%
+  pivot_longer(
+    cols = !c(date),
+    names_to = c(&quot;.value&quot;, &quot;symbol&quot;),
+    names_pattern = &quot;(.*)_([a-z]+)&quot;
+  ) %&gt;%
+  arrange(symbol, date) %&gt;%
+  select(-tc)
+
+#&#39; Now calculate volume to average
+d1 &lt;- 
+  d1 %&gt;% 
+  group_by(symbol) %&gt;% 
+  tq_mutate(
+    select = volume, 
+    mutate_fun = SMA, 
+    n = 20L, 
+    col_rename = &quot;vsma&quot;
+  ) %&gt;% 
+  mutate(trv = volume/vsma)
+
+d1 &lt;-
+  d1 %&gt;% 
+  group_by(symbol) %&gt;%
+  mutate(
+    trs = case_when(
+      symbol == &quot;market&quot; ~ 0, 
+      TRUE ~ trs
+    )
+  ) %&gt;% 
+  tq_mutate(
+    select = trs,
+    mutate_fun = SMA,
+    n = 10L,
+    na.pad = TRUE,
+    col_rename = &quot;trs_10&quot;
+  ) %&gt;%
+  tq_mutate(
+    select = trv,
+    mutate_fun = SMA,
+    n = 10L,
+    col_rename = &quot;trv_10&quot;
+  ) %&gt;% 
+  tq_mutate(
+    select = close,
+    mutate_fun = SMA,
+    n = 20L,
+    col_rename = &quot;sma_20&quot;
+  ) %&gt;%
+  tq_mutate(
+    select = close,
+    mutate_fun = SMA,
+    n = 50L,
+    col_rename = &quot;sma_50&quot;
+  ) %&gt;%
+  tq_mutate(
+    select = close,
+    mutate_fun = SMA,
+    n = 100L,
+    col_rename = &quot;sma_100&quot;
+  ) %&gt;%
+  tq_mutate(
+    select = close,
+    mutate_fun = SMA,
+    n = 200L,
+    col_rename = &quot;sma_200&quot;
+  )
+
+d1 &lt;-
+  d1 %&gt;%
+  pivot_wider(
+    id_cols = date,
+    names_from = symbol,
+    values_from = open:sma_200
+  )</code></pre>
+<pre class="r"><code>d1.xts &lt;- xts(
+  x = d1[, -1],
+  order.by = as.POSIXct(d1$date),
+  tz = &quot;UTC&quot;
+)</code></pre>
+<pre class="r"><code>d1_start_index &lt;- which(index(d1.xts) == strptime(entry_time, format = &#39;%F&#39;, tz = &#39;UTC&#39;))
+d1_entry_price &lt;- d1.xts[d1_start_index]$high_stock[[1]]
+d1_end_index &lt;- which(index(d1.xts) == strptime(exit_time, format = &#39;%F&#39;, tz = &#39;UTC&#39;))
+d1_exit_price &lt;- d1.xts[d1_end_index]$low_stock[[1]]
+
+candleChart(
+  x = d1.xts[, seq(3, 12, by = 3)], 
+  name = stock, 
+  theme = &quot;white&quot;, 
+  subset = &quot;last 3 months&quot;, 
+  TA = glue(
+    paste(
+      &quot;addSMA(n = 20, col = &#39;blue&#39;)&quot;, 
+      &quot;addSMA(n = 50, col = &#39;red&#39;)&quot;, 
+      &quot;addSMA(n = 100, col = &#39;green&#39;)&quot;, 
+      &quot;addSMA(n = 200, col = &#39;purple&#39;)&quot;, 
+      &quot;addTA(ta = d1.xts$trs_10_stock, col = &#39;blue&#39;, on = NA, legend = NULL)&quot;, 
+      &quot;addTA(ta = d1.xts$trs_10_sector, col = &#39;red&#39;, on = 2)&quot;, 
+      &quot;addLines(h = 0, col = &#39;black&#39;, on = 2)&quot;, 
+      &quot;addTA(ta = d1.xts$trv_10_stock, col = &#39;blue&#39;, on = NA, legend = NULL)&quot;, 
+      &quot;addTA(ta = d1.xts$trv_10_sector, col = &#39;red&#39;, on = 3)&quot;, 
+      &quot;addTA(ta = d1.xts$trv_10_market, col = &#39;green&#39;, on = 3)&quot;, 
+      &quot;addLines(h = 1, col = &#39;black&#39;, on = 3)&quot;, 
+      &quot;addPoints(x = d1_start_index, y = d1_entry_price * 1.025, col = &#39;black&#39;, bg = &#39;red&#39;, pch = 25, cex = 1.5)&quot;, 
+      &quot;addPoints(x = d1_end_index, y = d1_exit_price * 0.975, col = &#39;black&#39;, bg = &#39;green&#39;, pch = 24, cex = 1.5)&quot;, 
+      sep = &quot;;&quot;
+    )
+  )
+)</code></pre>
+<div class="figure">
+<img src="{{< blogdown/postref >}}index_files/figure-html/d1_xts_chart-1.png" alt="" />
+<p class="caption">AMD - 2022-09-12 - D1</p>
+</div>
+<pre class="r"><code>d1_entry_trs_stock &lt;- d1$trs_10_stock[d1$date == strptime(entry_time, format = &quot;%F&quot;)]
+d1_exit_trs_stock &lt;- d1$trs_10_stock[d1$date == strptime(exit_time, format = &quot;%F&quot;)]
+
+d1 %&gt;% 
+  pivot_longer(
+    cols = -date, 
+    names_to = c(&quot;.value&quot;, &quot;symbol&quot;), 
+    names_pattern = &quot;(.+)_(market|sector|stock)&quot;
+  ) %&gt;% 
+  group_by(symbol) %&gt;%
+  filter(
+    !is.na(trs),
+    date &gt;= as_datetime(entry_time) - months(3)
+  ) %&gt;%
+  ggplot(aes(x = date, y = trs_10, color = symbol)) +
+  geom_line() +
+  geom_hline(yintercept = 0, color = &quot;black&quot;) + 
+  geom_point(aes(x = as_date(strptime(entry_time, format = &quot;%F&quot;)), y = d1_entry_trs_stock), col = &quot;black&quot;, fill = &quot;red&quot;, pch = 25, size = 2.5) + 
+  geom_point(aes(x = as_date(strptime(exit_time, format = &quot;%F&quot;)), y = d1_exit_trs_stock), col = &quot;black&quot;, fill = &quot;green&quot;, pch = 24, size = 2.5) + 
+  scale_x_date(
+    date_breaks = &quot;1 week&quot;,
+    date_minor_breaks = &quot;1 day&quot;,
+    date_labels = &quot;%b %d&quot;
+  ) +
+  scale_color_discrete(
+    name = &quot;&quot;,
+    breaks = c(&quot;sector&quot;, &quot;stock&quot;),
+    labels = c(sector, stock)
+  ) +
+  theme_tq() +
+  labs(
+    title = &quot;True Relative Strength - Daily&quot;,
+    x = &quot;&quot;,
+    y = &quot;&quot;
+  )</code></pre>
+<div class="figure">
+<img src="{{< blogdown/postref >}}index_files/figure-html/d1_trs-1.png" alt="True Relative Strength (D1)" width="960" />
+<p class="caption">
+(#fig:d1_trs)True Relative Strength (D1)
+</p>
+</div>
+<pre class="r"><code>d1_entry_trv_stock &lt;- d1$trv_10_stock[d1$date == strptime(entry_time, format = &quot;%F&quot;)]
+d1_exit_trv_stock &lt;- d1$trv_10_stock[d1$date == strptime(exit_time, format = &quot;%F&quot;)]
+
+d1 %&gt;% 
+  pivot_longer(
+    cols = -date, 
+    names_to = c(&quot;.value&quot;, &quot;symbol&quot;), 
+    names_pattern = &quot;(.+)_(market|sector|stock)&quot;
+  ) %&gt;% 
+  group_by(symbol) %&gt;% 
+  filter(
+    !is.na(trv), 
+    date &gt;= as_datetime(entry_time) - months(3)
+  ) %&gt;% 
+  ggplot(aes(x = date, y = trv_10, color = symbol)) + 
+  geom_line() +
+  geom_hline(yintercept = 1, color = &quot;black&quot;) + 
+  geom_point(aes(x = as_date(strptime(entry_time, format = &quot;%F&quot;)), y = d1_entry_trv_stock), col = &quot;black&quot;, fill = &quot;red&quot;, pch = 25, size = 2.5) + 
+  geom_point(aes(x = as_date(strptime(exit_time, format = &quot;%F&quot;)), y = d1_exit_trv_stock), col = &quot;black&quot;, fill = &quot;green&quot;, pch = 24, size = 2.5) + 
+  scale_x_date(
+    date_breaks = &quot;1 week&quot;, 
+    date_minor_breaks = &quot;1 day&quot;, 
+    date_labels = &quot;%b %d&quot;
+  ) + 
+  scale_color_discrete(
+    name = &quot;&quot;, 
+    breaks = c(&quot;market&quot;, &quot;sector&quot;, &quot;stock&quot;), 
+    labels = c(market, sector, stock)
+  ) + 
+  theme_tq() + 
+  labs(
+    title = &quot;True Relative Volume - Daily&quot;, 
+    x = &quot;&quot;, 
+    y = &quot;&quot;
+  )</code></pre>
+<div class="figure">
+<img src="{{< blogdown/postref >}}index_files/figure-html/d1_trv-1.png" alt="True Relative Volume (D1" width="960" />
+<p class="caption">
+(#fig:d1_trv)True Relative Volume (D1
+</p>
+</div>
+<pre class="r"><code>#&#39; Next get m1 data for SPY, XLF, and GS for 7 days prior to trade open
+m5 &lt;-
+  m5 %&gt;%
+  mutate(
+    symbol = case_when(
+      ticker == market ~ &quot;market&quot;,
+      ticker == sector ~ &quot;sector&quot;,
+      ticker == stock ~ &quot;stock&quot;
+    )
+  )
+
+m5 &lt;- 
+  m5 %&gt;%
+  group_by(symbol) %&gt;%
+  mutate(
+    time = format(date_time, format = &quot;%H:%M:%S&quot;),
+    change = close - lag(close)
+  ) %&gt;%
+  tq_mutate(
+    select = c(high, low, close),
+    mutate_fun = ATR,
+    n = 10L
+  ) %&gt;%
+  select(-c(tr, ATR, ATR..1)) %&gt;%
+  mutate(tc = change/atr) %&gt;%
+  pivot_wider(
+    id_cols = date_time,
+    names_from = symbol,
+    values_from = open:tc
+  ) %&gt;%
+  mutate(
+    trs_sector = tc_sector - tc_market,
+    trs_stock = tc_stock - tc_market
+  ) %&gt;%
+  pivot_longer(
+    cols = !c(date_time),
+    names_to = c(&quot;.value&quot;, &quot;symbol&quot;),
+    names_pattern = &quot;(.*)_([a-z]+)&quot;
+  ) %&gt;%
+  arrange(symbol, date_time) %&gt;%
+  group_by(symbol, time) %&gt;%
+  mutate(
+    vsma = SMA(x = volume, n = 20L),
+    trv = vsma/volume
+  ) %&gt;%
+  select(symbol, date_time, open:volume, change, atr, trs, vsma, trv)</code></pre>
+<pre><code>## Warning in zoo(y, order.by = index(x), ...): some methods for &quot;zoo&quot; objects do
+## not work if the index entries in &#39;order.by&#39; are not unique
+
+## Warning in zoo(y, order.by = index(x), ...): some methods for &quot;zoo&quot; objects do
+## not work if the index entries in &#39;order.by&#39; are not unique
+
+## Warning in zoo(y, order.by = index(x), ...): some methods for &quot;zoo&quot; objects do
+## not work if the index entries in &#39;order.by&#39; are not unique</code></pre>
+<pre><code>## Adding missing grouping variables: `time`</code></pre>
+<pre class="r"><code>#&#39; Add EMA&#39;s and VWAP
+m5 &lt;-
+  m5 %&gt;%
+  group_by(symbol) %&gt;%
+  mutate(
+    trs = case_when(
+      symbol == &quot;market&quot; ~ 0, 
+      TRUE ~ trs
+    )
+  ) %&gt;% 
+  tq_mutate(
+    select = trs,
+    mutate_fun = SMA,
+    n = 10L,
+    na.pad = TRUE,
+    col_rename = &quot;trs_10&quot;
+  ) %&gt;%
+  tq_mutate(
+    select = trv,
+    mutate_fun = SMA,
+    n = 10L,
+    col_rename = &quot;trv_10&quot;
+  ) %&gt;% 
+  tq_mutate(
+    select = close,
+    mutate_fun = EMA,
+    n = 3L,
+    col_rename = &quot;ema_3&quot;
+  ) %&gt;%
+  tq_mutate(
+    select = close,
+    mutate_fun = EMA,
+    n = 8L,
+    col_rename = &quot;ema_8&quot;
+  ) %&gt;%
+  tq_mutate(
+    select = close,
+    mutate_fun = SMA,
+    n = 20L,
+    col_rename = &quot;sma_20&quot;
+  ) %&gt;%
+  tq_mutate_xy(
+    x = close,
+    y = volume,
+    mutate_fun = VWAP,
+    n = 10L,
+    col_rename = &quot;vwap&quot;
+  )
+
+m5 &lt;- 
+  m5 %&gt;% 
+  pivot_wider(
+    id_cols = date_time, 
+    names_from = symbol, 
+    values_from = open:vwap
+  )</code></pre>
+<pre class="r"><code>m5.xts &lt;- xts(
+  x = m5[, -1],
+  order.by = as.POSIXct(m5$date_time),
+  tz = &quot;America/New_York&quot;
+)</code></pre>
+<pre class="r"><code>m5_start_index &lt;- which(index(m5.xts) == floor_date(strptime(entry_time, format = &quot;%F %T&quot;, tz = &quot;America/New_York&quot;), unit = minutes(5)))
+m5_entry_price &lt;- m5.xts[m5_start_index]$high_stock[[1]]
+m5_end_index &lt;- which(index(m5.xts) == floor_date(strptime(exit_time, format = &quot;%F %T&quot;, tz = &quot;America/New_York&quot;), unit = minutes(5)))
+m5_exit_price &lt;- m5.xts[m5_end_index]$low_stock[[1]]
+
+candleChart(
+  x = m5.xts[, seq(3, 12, by = 3)], 
+  name = stock, 
+  theme = &quot;white&quot;, 
+  subset = &quot;last 3 days&quot;, 
+  TA = paste(
+    &quot;addEMA(n = 9, col = &#39;blue&#39;)&quot;, 
+    &quot;addEMA(n = 21, col = &#39;red&#39;)&quot;, 
+    &quot;addTA(ta = m5.xts$trs_10_stock, col = &#39;blue&#39;, on = NA, legend = NULL)&quot;, 
+    &quot;addTA(ta = m5.xts$trs_10_sector, col = &#39;red&#39;, on = 2)&quot;, 
+    &quot;addLines(h = 0, col = &#39;black&#39;, on = 2)&quot;,
+    &quot;addTA(ta = m5.xts$trv_10_stock, col = &#39;blue&#39;, on = NA, legend = NULL)&quot;, 
+    &quot;addTA(ta = m5.xts$trv_10_sector, col = &#39;red&#39;, on = 3)&quot;, 
+    &quot;addTA(ta = m5.xts$trv_10_market, col = &#39;green&#39;, on = 3)&quot;, 
+    &quot;addLines(h = 1, col = &#39;black&#39;, on = 3)&quot;,
+    &quot;addPoints(x = m5_start_index, y = m5_entry_price * 1.005, col = &#39;black&#39;, bg = &#39;red&#39;, pch = 25, cex = 1.5)&quot;, 
+    &quot;addPoints(x = m5_end_index, y = m5_exit_price * 0.995, col = &#39;black&#39;, bg = &#39;green&#39;, pch = 24, cex = 1.5)&quot;, 
+    sep = &quot;;&quot;
+  )
+)</code></pre>
+<div class="figure">
+<img src="{{< blogdown/postref >}}index_files/figure-html/m5_xts_chart-1.png" alt="" />
+<p class="caption">AMD - 2022-09-13 - D1</p>
+</div>
+<pre class="r"><code>m5_entry_trs_stock &lt;- m5$trs_10_stock[m5$date_time == floor_date(strptime(entry_time, format = &quot;%F %T&quot;, tz = &quot;America/New_York&quot;), unit = minutes(5))]
+m5_exit_trs_stock &lt;- m5$trs_10_stock[m5$date_time == floor_date(strptime(exit_time, format = &quot;%F %T&quot;, tz = &quot;America/New_York&quot;), unit = minutes(5))]
+
+m5 %&gt;% 
+  pivot_longer(
+    cols = -date_time, 
+    names_to = c(&quot;.value&quot;, &quot;symbol&quot;), 
+    names_pattern = &quot;(.+)_(market|sector|stock)&quot;
+  ) %&gt;%
+  group_by(symbol) %&gt;% 
+  filter(
+    !is.na(trs), 
+    date_time &gt;= floor_date(strptime(entry_time, format = &quot;%F %T&quot;), unit = minutes(5))
+  ) %&gt;% 
+  mutate(n = row_number()) %&gt;% 
+  ggplot(aes(x = n, y = trs_10, color = symbol)) +
+  geom_line() +
+  geom_hline(yintercept = 0, color = &quot;black&quot;) + 
+  geom_point(aes(x = 1, y = m5_entry_trs_stock), col = &quot;black&quot;, fill = &quot;red&quot;, pch = 25, size = 2.5) + 
+  geom_point(aes(x = 77, y = m5_exit_trs_stock), col = &quot;black&quot;, fill = &quot;green&quot;, pch = 24, size = 2.5) + 
+  # scale_x_date(
+  #   date_breaks = &quot;1 month&quot;,
+  #   date_minor_breaks = &quot;1 week&quot;,
+  #   date_labels = &quot;%b %y&quot;
+  # ) +
+  scale_color_discrete(
+    name = &quot;&quot;,
+    breaks = c(&quot;sector&quot;, &quot;stock&quot;),
+    labels = c(sector, stock)
+  ) +
+  theme_tq() +
+  labs(
+    title = &quot;True Relative Strength (5m)&quot;,
+    x = &quot;&quot;,
+    y = &quot;&quot;
+  )</code></pre>
+<div class="figure">
+<img src="{{< blogdown/postref >}}index_files/figure-html/m5_trs-1.png" alt="True Relative Strength (M5)" width="960" />
+<p class="caption">
+(#fig:m5_trs)True Relative Strength (M5)
+</p>
+</div>
+<pre class="r"><code>m5_entry_trv_stock &lt;- m5$trv_10_stock[m5$date_time == floor_date(strptime(entry_time, format = &quot;%F %T&quot;, tz = &quot;America/New_York&quot;), unit = minutes(5))]
+m5_exit_trv_stock &lt;- m5$trv_10_stock[m5$date_time == floor_date(strptime(exit_time, format = &quot;%F %T&quot;, tz = &quot;America/New_York&quot;), unit = minutes(5))]
+
+m5 %&gt;% 
+  pivot_longer(
+    cols = -date_time, 
+    names_to = c(&quot;.value&quot;, &quot;symbol&quot;), 
+    names_pattern = &quot;(.+)_(market|sector|stock)&quot;
+  ) %&gt;%
+  group_by(symbol) %&gt;% 
+  filter(
+    !is.na(trv), 
+    date_time &gt;= floor_date(strptime(entry_time, format = &quot;%F %T&quot;), unit = minutes(5))
+  ) %&gt;% 
+  mutate(n = row_number()) %&gt;% 
+  ggplot(aes(x = n, y = trv_10, color = symbol)) +
+  geom_line() +
+  geom_hline(yintercept = 1, color = &quot;black&quot;) + 
+  geom_point(aes(x = 1, y = m5_entry_trv_stock), col = &quot;black&quot;, fill = &quot;red&quot;, pch = 25, size = 2.5) + 
+  geom_point(aes(x = 77, y = m5_exit_trv_stock), col = &quot;black&quot;, fill = &quot;green&quot;, pch = 24, size = 2.5) + 
+  # scale_x_date(
+  #   date_breaks = &quot;1 month&quot;,
+  #   date_minor_breaks = &quot;1 week&quot;,
+  #   date_labels = &quot;%b %y&quot;
+  # ) +
+  scale_color_discrete(
+    name = &quot;&quot;,
+    breaks = c(&quot;market&quot;, &quot;sector&quot;, &quot;stock&quot;),
+    labels = c(market, sector, stock)
+  ) +
+  theme_tq() +
+  labs(
+    title = &quot;True Relative Volume (5m)&quot;,
+    x = &quot;&quot;,
+    y = &quot;&quot;
+  )</code></pre>
+<pre><code>## Warning: Removed 27 row(s) containing missing values (geom_path).</code></pre>
+<div class="figure">
+<img src="{{< blogdown/postref >}}index_files/figure-html/m5_trv-1.png" alt="True Relative Volume (M5)" width="960" />
+<p class="caption">
+(#fig:m5_trv)True Relative Volume (M5)
+</p>
+</div>
+<pre class="r"><code>#&#39; There occasionally is something in here that gives the error, 
+#&#39; 
+#&#39; &quot;Error in xts(-max(CumPL), order.by = first(index(Drawdown) - 1)) : 
+#&#39;   order.by requires an appropriate time-based object&quot;
+#&#39; 
+#&#39; It has something to do with the dates the dataset is filtered on. I though 
+#&#39; `init_date` might have something to do with it. And maybe it does. But I 
+#&#39; filtered the dataset to include only the day of open through day of close, 
+#&#39; entry time - days(3), - days(7), exit_time + days(1), various combinations 
+#&#39; and they&#39;re not producing consistent results. So I really have no fucking 
+#&#39; clue what the hell is going on. And I&#39;m tired of looking at it.   
+
+chart.Posn(Portfolio = portfolio)</code></pre>
+<pre class="r"><code>chart.ME(Portfolio = portfolio, Symbol = stock, type = &quot;MAE&quot;)</code></pre>
+<p><img src="{{< blogdown/postref >}}index_files/figure-html/mae-1.png" width="960" />
+a
+The Maximum Adverse Excursion (MAE) measures the potential loss or distance a trade has moved against you.</p>
+<pre class="r"><code>chart.ME(Portfolio = portfolio, Symbol = stock, type = &quot;MFE&quot;)</code></pre>
+<p><img src="{{< blogdown/postref >}}index_files/figure-html/mfe-1.png" width="960" /></p>
+<p>Maximum Favorable Excursion (MFE) is the highest potential profit a trade earns before it is closed. Traders can use MFE to evaluate the trading system’s performance and maximize their profit potential by setting optimal take profit targets.</p>
