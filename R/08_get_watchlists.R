@@ -1,12 +1,6 @@
-library(rameritrade)
+#' Get Watchlist(s)
+#' https://developer.tdameritrade.com/transaction-history/apis
 
-#' Load access token
-refresh_token <- readRDS(file = here("tda_token.rds"))
+source(here::here("./R/03_refresh_access_token.R"))
 
-#' Generate new access token
-access_token <- td_auth_accessToken(
-  consumerKey = Sys.getenv("tda_consumer_key"), 
-  refreshToken = refresh_token
-)
-
-watchlists <- td_get_watchlists(Sys.getenv("tda_real_account_number"))
+rameritrade::td_get_watchlists(Sys.getenv("tda_real_account_number"))
