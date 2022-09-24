@@ -2,7 +2,5 @@
 .Rhistory
 .Rprofile
 .Rproj.user
-tda_token.rds
-raw_data
-blogdown
-public
+token.json
+.env
