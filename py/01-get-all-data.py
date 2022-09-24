@@ -49,7 +49,7 @@ for x in wl:
       need_extended_hours_data = False
     )
     
-    with open("/home/timtrice/Projects/trading/raw-data/json/m5/" + symbol + ".json", "w", encoding = "UTF-8") as f:
+    with open("/home/timtrice/Projects/trading/raw-data/m5/" + symbol + ".json", "w", encoding = "UTF-8") as f:
       json.dump(m5.json(), f, ensure_ascii = False)
 
     #' Get all daily data
@@ -58,5 +58,5 @@ for x in wl:
       need_extended_hours_data = False
     )
     
-    with open("/home/timtrice/Projects/trading/raw-data/json/d1/" + symbol + ".json", "w", encoding = "UTF-8") as f:
+    with open("/home/timtrice/Projects/trading/raw-data/d1/" + symbol + ".json", "w", encoding = "UTF-8") as f:
       json.dump(d1.json(), f, ensure_ascii = False)
