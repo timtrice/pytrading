@@ -49,8 +49,15 @@ for x in wl:
       need_extended_hours_data = False
     )
     
-    with open("/home/timtrice/Projects/trading/raw-data/m5/" + symbol + ".json", "w", encoding = "UTF-8") as f:
-      json.dump(m5.json(), f, ensure_ascii = False)
+    df = pd.read_json(m5)
+    
+    df = pd.json_normalize(df["candles"])
+    
+    df["datetime"] = pd.to_datetime(df["datetime"], unit = "ms")
+    
+    df = df.set_index("datetime")
+    
+    df.to_csv("/home/timtrice/Projects/trading/raw-data/m5/" + symbol + ".csv", encoding = "UTF-8")
 
     #' Get all daily data
     d1 = client.get_price_history_every_day(
@@ -58,5 +65,12 @@ for x in wl:
       need_extended_hours_data = False
     )
     
-    with open("/home/timtrice/Projects/trading/raw-data/d1/" + symbol + ".json", "w", encoding = "UTF-8") as f:
-      json.dump(d1.json(), f, ensure_ascii = False)
+    df = pd.read_json(d1)
+    
+    df = pd.json_normalize(df["candles"])
+    
+    df["datetime"] = pd.to_datetime(df["datetime"], unit = "ms")
+    
+    df = df.set_index("datetime")
+    
+    df.to_csv("/home/timtrice/Projects/trading/raw-data/d1/" + symbol + ".csv", encoding = "UTF-8")
