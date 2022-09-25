@@ -27,9 +27,6 @@ ga <- function(x) {
 #' @description True price change
 tpc <- function(x, atr_n) {
 
-  #' Ensure all column names are lower case. Cause they should be damn it!!!  
-  colnames(x) <- stringr::str_to_lower(colnames(x))
-  
   x$change <- x$close - lag.xts(x$close)
   
   x$atr <- ATR(x[, c("high", "low", "close")], n = atr_n)
