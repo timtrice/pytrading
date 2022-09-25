@@ -1,3 +1,27 @@
+#' @title ga
+#' @description Gap Analysis
+#' @details See ?points for acceptable params
+ga <- function(x) {
+  
+  #' Full gap up continuation
+  x$fguc <- x$open > lag.xts(x$high, n = 1L) & x$close > x$open
+  #' Full gap up reversal
+  x$fgur <- x$open > lag.xts(x$high, n = 1L) & x$close < x$open
+  #' Full gap down continuation
+  x$fgdc <- x$open < lag.xts(x$low, n = 1L) & x$close < x$open
+  #' Full gap down reversal
+  x$fgdr <- x$open < lag.xts(x$low, n = 1L) & x$close > x$open
+  #' Partial gap up continuation
+  x$pguc <- x$open > lag.xts(x$close, n = 1L) & x$open < lag.xts(x$high, n = 1L) & x$close > x$open
+  #' Partial gap up reversal
+  x$pgur <- x$open > lag.xts(x$close, n = 1L) & x$open < lag.xts(x$high, n = 1L) & x$close < x$open
+  #' Partial gap down continuation
+  x$pgdc <- x$open < lag.xts(x$close, n = 1L) & x$open > lag.xts(x$low, n = 1L) & x$close < x$open
+  #' Partial gap down reversal
+  x$pgdr <- x$open < lag.xts(x$close, n = 1L) & x$open > lag.xts(x$low, n = 1L) & x$close > x$open
+  
+  return(x)
+}
 
 #' @itle tpc
 #' @description True price change
