@@ -1,11 +1,15 @@
 # settings ----
-x_symbol <- "NVDA"
-y_symbol <- "AMD"
-freq <- "30min"
+x_symbol <- commandArgs()[1]
+y_symbol <- commandArgs()[2]
+freq <- commandArgs()[3]
 vsma_n <- 20L
 atr_n <- 10L
 ema_fast_n <- trs_fast_n <- trv_fast_n <- 3L
 ema_slow_n <- trs_slow_n <- trv_slow_n <- 8L
+
+if (length(x_symbol) == 0) x_symbol <- "QQQ"
+if (length(y_symbol) == 0) y_symbol <- "SPY"
+if (length(freq) == 0) freq <- "5min"
 
 # libraries ----
 library(dplyr)
@@ -115,4 +119,3 @@ new_vsma <- vsma/vol_scale
 chob@passed.args$TA[[y]]@TA.values <- new_vsma
 
 quantmod:::chartSeries.chob(chob)
-
