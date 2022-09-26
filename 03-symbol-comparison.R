@@ -1,25 +1,20 @@
 # settings ----
-x_symbol <- commandArgs()[1]
-y_symbol <- commandArgs()[2]
-freq <- commandArgs()[3]
-vsma_n <- 20L
+x_symbol <- "SPY"
+y_symbol <- "QQQ"
+frequency_type <- "minute"
+frequency <- 5
+end_date <- Sys.Date()
+vsma_n <- 10L
 atr_n <- 10L
 ema_fast_n <- trs_fast_n <- trv_fast_n <- 3L
 ema_slow_n <- trs_slow_n <- trv_slow_n <- 8L
 
-if (length(x_symbol) == 0) x_symbol <- "QQQ"
-if (length(y_symbol) == 0) y_symbol <- "SPY"
-if (length(freq) == 0) freq <- "5min"
-
 # libraries ----
-library(dplyr)
-library(ggplot2)
 library(glue)
 library(here)
 library(purrr)
 library(quantmod)
 library(rameritrade)
-library(tidyr)
 
 # access token ----
 #' Refresh access token
@@ -32,13 +27,12 @@ source(here("./R/functions.R"))
 # data ----
 
 #' Get price history
-ohlc <- td_priceHistory(tickers = c(x_symbol, y_symbol), freq = freq)
-
-ohlc.bak <- ohlc
-
-ohlc <- ohlc.bak
-
-ohlc <- select(ohlc, -date)
+  ohlc <- td_price_history(
+    symbols = c(x_symbol, y_symbol), 
+    frequency_type = frequency_type, 
+    frequency = frequency, 
+    end_date = end_date
+  )
 
 ohlc <- split(ohlc, ohlc$symbol)
 
@@ -68,11 +62,6 @@ ohlc[x_symbol] <- map2(
   .f = trv, trv_fast_n = trv_fast_n, trv_slow_n = trv_slow_n)
 
 # plot ----
-
-#' Clear `chob` object just in case. If already exists it could create issues 
-#' with the plot.
-if (exists("chob")) rm(chob)
-
 chob <- 
   chartSeries(
     x = ohlc[[x_symbol]], 
@@ -95,8 +84,7 @@ chob <-
     theme = "white",
     plot = FALSE, 
     up.col = "white",
-    dn.col = "black", 
-    subtitle = freq
+    dn.col = "black"
   )
 
 #' #' Adjust `vsma` based on the scale of `addVo`
@@ -119,3 +107,5 @@ new_vsma <- vsma/vol_scale
 chob@passed.args$TA[[y]]@TA.values <- new_vsma
 
 quantmod:::chartSeries.chob(chob)
+
+rm(chob)
