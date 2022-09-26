@@ -46,9 +46,29 @@ source(here("./R/functions.R"))
 #' Get price history
 ohlc <- td_priceHistory(tickers = symbol, freq = freq)
 
-ohlc.bak <- ohlc
-
-ohlc <- ohlc.bak
+if (exists("end_date")) {
+  
+  ohlc <- td_price_history(
+    symbols = c("SPY", watchlist$symbol), 
+    frequency_type = frequency_type, 
+    frequency = frequency, 
+    end_date = end_date, 
+    start_date = start_date, 
+    need_extended_hours_data = need_extended_hours_data
+  )
+  
+} else {
+  
+  ohlc <- td_price_history(
+    symbols = c("SPY", watchlist$symbol), 
+    period_type = period_type, 
+    period = period, 
+    frequency_type = frequency_type, 
+    frequency = frequency, 
+    need_extended_hours_data = need_extended_hours_data
+  )
+  
+}
 
 #' Convert each dataframe object to XTS
 ohlc <- xts(x = ohlc[, -c(1:3)], order.by = as.POSIXct(ohlc$date_time), tz = "America/New_York")
