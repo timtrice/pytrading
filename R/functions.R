@@ -108,18 +108,7 @@ tvc <- function(x, vsma_n) {
   
   p <- periodicity(x)
   
-  if (p$difftime == 86400) {
-    
-    #' Dealing with daily data. In this case we simply want to calculate the 
-    #' SMA and the volume in relation to.
-    
-    x$vsma <- SMA(x$volume, n = vsma_n)
-    
-    x$tvc <- x$volume/x$vsma
-    
-    return (x)
-    
-  } else if (p$difftime <= 86400) {
+  if (p$difftime <= 86400) {
     #' Dealing with intraday data
     #' Assure we are only dealing with real-time data. Even though the request 
     #' should included the needExtendedHours flag set to FALSE I see at least 
@@ -146,9 +135,16 @@ tvc <- function(x, vsma_n) {
     
     return (x)
     
-  } else {
+  }  else {
     
-    stop("Unknown periodicity.")
+    # Dealing with daily data. In this case we simply want to calculate the 
+    # SMA and the volume in relation to.
+    
+    x$vsma <- SMA(x$volume, n = vsma_n)
+    
+    x$tvc <- x$volume/x$vsma
+    
+    return (x)
     
   }
   
