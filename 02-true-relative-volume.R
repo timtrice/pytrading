@@ -1,6 +1,6 @@
-#' @title true-relative-strength
-#' @description Given a watchlist name, identify the strongest and weakest 
-#'   stocks within that watchlist for potential trade opportunities. 
+#' @title true-relative-volume
+#' @description Given a watchlist name, identify the stocks with the heaviest 
+#'   and lighest volume.
 #' @param watchlist_name Name of watchlist as listed in TD Ameritrade. Not all 
 #'   watchlists are available. And I'm not sure how the TDA API distinguishes as 
 #'   all of my watchlists were created in ThinkOrSwim but only some appear. The 
@@ -21,9 +21,6 @@
 #'   `vsma_n` bars. For example, a `vsma_n` for a 5m chart will calculate the 
 #'   VSMA for that specific time period. If the data is daily or larger, it is 
 #'   simply calculated over the last n bars. 
-#' @param atr_n The ATR period to be applied to price change.
-#' @param trs_fast_n Applies an EMA to `trs` based on the value of `trs_fast_n`
-#' @param trs_slow_n Applies an EMA to `trs` based on the value of `trs_slow_n`
 #' @param trv_fast_n Applies an EMA to `trv` based on the value of `trv_fast_n`
 #' @param trv_slow_n Applies an EMA to `trv` based on the value of `trv_slow_n`
 

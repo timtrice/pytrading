@@ -16,16 +16,9 @@
 #' @param start_date First date of observations to retrieve. Time is ignored. 
 #' @param end_date Last date of observations to retrieve. Time is ignored. 
 #' @param need_extended_hours_data Should extended data be included?
-#' @param vsma_n The number of bars to calculate Volume SMA. If the data is 
-#'   intraday then the vsma will be calculated by that time period per the last 
-#'   `vsma_n` bars. For example, a `vsma_n` for a 5m chart will calculate the 
-#'   VSMA for that specific time period. If the data is daily or larger, it is 
-#'   simply calculated over the last n bars. 
 #' @param atr_n The ATR period to be applied to price change.
 #' @param trs_fast_n Applies an EMA to `trs` based on the value of `trs_fast_n`
 #' @param trs_slow_n Applies an EMA to `trs` based on the value of `trs_slow_n`
-#' @param trv_fast_n Applies an EMA to `trv` based on the value of `trv_fast_n`
-#' @param trv_slow_n Applies an EMA to `trv` based on the value of `trv_slow_n`
 
 # settings ----
 watchlist_name <- "4000 - Sector ETFs"
@@ -35,7 +28,6 @@ frequency_type <- "daily"
 frequency <- 1
 # end_date <- Sys.Date()
 need_extended_hours_data <- FALSE
-vsma_n <- 20L
 atr_n <- 10L
 trs_fast_n <- 3L
 trs_slow_n <- 8L
