@@ -26,7 +26,10 @@
 
 # settings ----
 symbol <- "SPY"
-freq <- "5min"
+period_type <- "year"
+period <- 1
+frequency_type <- "daily"
+frequency <- 1
 
 # libraries ----
 library(glue)
@@ -43,35 +46,16 @@ source(here("./R/03-refresh-access-token.R"))
 source(here("./R/functions.R"))
 
 # data ----
-#' Get price history
-ohlc <- td_priceHistory(tickers = symbol, freq = freq)
-
-if (exists("end_date")) {
-  
-  ohlc <- td_price_history(
-    symbols = c("SPY", watchlist$symbol), 
-    frequency_type = frequency_type, 
-    frequency = frequency, 
-    end_date = end_date, 
-    start_date = start_date, 
-    need_extended_hours_data = need_extended_hours_data
-  )
-  
-} else {
-  
-  ohlc <- td_price_history(
-    symbols = c("SPY", watchlist$symbol), 
-    period_type = period_type, 
-    period = period, 
-    frequency_type = frequency_type, 
-    frequency = frequency, 
-    need_extended_hours_data = need_extended_hours_data
-  )
-  
-}
+ohlc <- td_price_history(
+  symbols = symbol, 
+  period_type = period_type, 
+  period = period, 
+  frequency_type = frequency_type, 
+  frequency = frequency
+)
 
 #' Convert each dataframe object to XTS
-ohlc <- xts(x = ohlc[, -c(1:3)], order.by = as.POSIXct(ohlc$date_time), tz = "America/New_York")
+ohlc <- xts(x = ohlc[, -c(1:2)], order.by = as.POSIXct(ohlc$date_time), tz = "America/New_York")
 
 # * ga - gap analysis  ----
 ohlc <- ga(ohlc)
