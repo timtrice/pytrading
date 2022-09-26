@@ -27,8 +27,7 @@
 #' @param trv_fast_n Applies an EMA to `trv` based on the value of `trv_fast_n`
 #' @param trv_slow_n Applies an EMA to `trv` based on the value of `trv_slow_n`
 
-# default settings ----
-#' Returns a 5-day 5m OHLC dataset for all SPDR Sector ETFs
+# settings ----
 watchlist_name <- "4000 - Sector ETFs"
 period_type <- "year"
 period <- 1
@@ -40,8 +39,6 @@ vsma_n <- 20L
 atr_n <- 10L
 trs_fast_n <- 3L
 trs_slow_n <- 8L
-trv_fast_n <- 3L
-trv_slow_n <- 8L
 
 # libraries ----
 library(dplyr)
