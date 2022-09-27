@@ -108,7 +108,7 @@ tvc <- function(x, vsma_n) {
   
   p <- periodicity(x)
   
-  if (p$difftime <= 86400) {
+  if (p$difftime < 86400) {
     #' Dealing with intraday data
     #' Assure we are only dealing with real-time data. Even though the request 
     #' should included the needExtendedHours flag set to FALSE I see at least 
