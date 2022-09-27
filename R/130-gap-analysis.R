@@ -47,14 +47,48 @@ source(here("./R/003-refresh-access-token.R"))
 source(here("./R/functions.R"))
 
 # data ----
-ohlc <- td_price_history(
-  symbols = symbol, 
-  period_type = period_type, 
-  period = period, 
-  frequency_type = frequency_type, 
-  frequency = frequency, 
-  end_date = end_date
-)
+if (tf == "D1" & include_today) {
+  
+  ohlc <- td_price_history(
+    symbols = symbol, 
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1, 
+    end_date = format(Sys.time(), format = "%F")
+  )
+  
+} else if (tf == "D1" & !include_today) {
+  
+  ohlc <- td_price_history(
+    symbols = symbol, 
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1
+  )
+  
+} else if (tf == "M5" & include_today) {
+  ohlc <- td_price_history(
+    symbols = symbol, 
+    frequency_type = "minute", 
+    frequency = 5, 
+    start_date = format(Sys.time() - lubridate::weeks(180), format = "%F %R"), 
+    end_date = format(Sys.time(), format = "%F %R")
+  )
+  
+} else if (tf == "M5" & !include_today) {
+  ohlc <- td_price_history(
+    symbols = symbol, 
+    period_type = "day", 
+    period = 5, 
+    frequency_type = "minute", 
+    frequency = 5
+  )
+  
+}
+
+last_observation <- last(ohlc$date_time)
 
 #' Convert each dataframe object to XTS
 ohlc <- xts(x = ohlc[, -c(1:2)], order.by = as.POSIXct(ohlc$date_time), tz = "America/New_York")

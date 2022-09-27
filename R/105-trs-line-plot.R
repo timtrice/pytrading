@@ -1,14 +1,10 @@
 #' Plot a line chart for TRS for all symbols in a wachtlist again a market symbol.
 
 # settings ----
-watchlist_name <- "4000 - Sector ETFs"
+watchlist_name <- "ETFs"
 market <- "SPY"
-period_type <- "year"
-period <- 1
-frequency_type <- "daily"
-frequency <- 1
-# end_date <- format(Sys.time(), "%F %H:%M:%S")
-need_extended_hours_data <- FALSE
+tf <- "D1" # M1, M5, M15, M30, D1
+include_today <- FALSE
 atr_n <- 10L
 trs_fast_n <- 3L
 trs_slow_n <- 8L
@@ -45,14 +41,48 @@ watchlist <-
   filter(name == watchlist_name) %>% 
   unnest(cols = "instrument")
 
-ohlc <- td_price_history(
-  symbols = c(market, watchlist$symbol), 
-  period_type = period_type, 
-  period = period, 
-  frequency_type = frequency_type, 
-  frequency = frequency, 
-  need_extended_hours_data = need_extended_hours_data
-)
+if (tf == "D1" & include_today) {
+  
+  ohlc <- td_price_history(
+    symbols = c(market, watchlist$symbol), 
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1, 
+    end_date = format(Sys.time(), format = "%F")
+  )
+  
+} else if (tf == "D1" & !include_today) {
+  
+  ohlc <- td_price_history(
+    symbols = c(market, watchlist$symbol), 
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1
+  )
+  
+} else if (tf == "M5" & include_today) {
+  ohlc <- td_price_history(
+    symbols = c(market, watchlist$symbol), 
+    frequency_type = "minute", 
+    frequency = 5, 
+    start_date = format(Sys.time() - lubridate::weeks(180), format = "%F %R"), 
+    end_date = format(Sys.time(), format = "%F %R")
+  )
+  
+} else if (tf == "M5" & !include_today) {
+  ohlc <- td_price_history(
+    symbols = c(market, watchlist$symbol), 
+    period_type = "day", 
+    period = 5, 
+    frequency_type = "minute", 
+    frequency = 5
+  )
+  
+}
+
+last_observation <- last(ohlc$date_time)
 
 ohlc <- split(ohlc, ohlc$symbol)
 
@@ -83,7 +113,7 @@ ohlc %>%
   group_by(symbol) %>% 
   arrange(symbol, date_time) %>% 
   select(date_time, symbol, trs_f, trs_s) %>% 
-  filter(date_time >= Sys.Date() - days(70)) %>% 
+  filter(date_time >= Sys.Date() - months(6)) %>% 
   pivot_longer(
     cols = c(trs_f, trs_s), 
     names_to = "key", 
@@ -91,12 +121,14 @@ ohlc %>%
   ) %>% 
   ggplot(aes(x = date_time, y = value, group = key, color = key)) + 
   geom_line() + 
+  geom_hline(yintercept = 1, color = "lightgray") + 
   geom_hline(yintercept = 0, color = "black") + 
-  facet_grid(rows = vars(symbol), scales = "free") + 
+  geom_hline(yintercept = -1, color = "lightgray") + 
+  facet_grid(rows = vars(symbol)) + 
   scale_color_manual(guide = "none", values = c("#0000FF", "#FF0000")) +
   labs(
     title = "True Relative Strength", 
-    subtitle = stringr::str_to_title(frequency_type), 
+    subtitle = glue("{format(last_observation, format = '%F')} ({tf})"),
     x = "Date", 
     y = "TRS"
   ) + 

@@ -21,13 +21,9 @@
 #' @param trs_slow_n Applies an EMA to `trs` based on the value of `trs_slow_n`
 
 # settings ----
-watchlist_name <- "4000 - Sector ETFs"
-period_type <- "year"
-period <- 1
-frequency_type <- "daily"
-frequency <- 1
-# end_date <- format(Sys.time(), "%F %H:%M:%S")
-need_extended_hours_data <- FALSE
+watchlist_name <- "ETFs"
+tf <- "D1" # M1, M5, M15, M30, D1
+include_today <- TRUE
 atr_n <- 10L
 trs_fast_n <- 3L
 trs_slow_n <- 8L
@@ -37,6 +33,7 @@ library(dplyr)
 library(ggplot2)
 library(glue)
 library(here)
+library(kableExtra)
 library(purrr)
 library(quantmod)
 library(rameritrade)
@@ -61,29 +58,48 @@ watchlist <-
   filter(name == watchlist_name) %>% 
   unnest(cols = "instrument")
 
-if (exists("end_date")) {
+if (tf == "D1" & include_today) {
   
   ohlc <- td_price_history(
     symbols = c("SPY", watchlist$symbol), 
-    frequency_type = frequency_type, 
-    frequency = frequency, 
-    end_date = end_date, 
-    start_date = start_date, 
-    need_extended_hours_data = need_extended_hours_data
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1, 
+    end_date = format(Sys.time(), format = "%F")
+  )
+
+} else if (tf == "D1" & !include_today) {
+
+  ohlc <- td_price_history(
+    symbols = c("SPY", watchlist$symbol), 
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1
   )
   
-} else {
-  
+} else if (tf == "M5" & include_today) {
   ohlc <- td_price_history(
     symbols = c("SPY", watchlist$symbol), 
-    period_type = period_type, 
-    period = period, 
-    frequency_type = frequency_type, 
-    frequency = frequency, 
-    need_extended_hours_data = need_extended_hours_data
+    frequency_type = "minute", 
+    frequency = 5, 
+    start_date = format(Sys.time() - lubridate::weeks(180), format = "%F %R"), 
+    end_date = format(Sys.time(), format = "%F %R")
+  )
+
+} else if (tf == "M5" & !include_today) {
+  ohlc <- td_price_history(
+    symbols = c("SPY", watchlist$symbol), 
+    period_type = "day", 
+    period = 5, 
+    frequency_type = "minute", 
+    frequency = 5
   )
   
 }
+
+last_observation <- last(ohlc$date_time)
 
 ohlc <- split(ohlc, ohlc$symbol)
 
@@ -114,8 +130,8 @@ df_trs %>%
   scale_fill_gradientn(colors = c("darkred", "white", "darkgreen"), values = c(0, 0.5, 1)) + 
   labs(
     title = "True Relative Strength", 
-    subtitle = "TRS of x versus y", 
-    caption = glue("{format({Sys.Date()}, format = '%F')} ({frequency} {frequency_type})"), 
+    subtitle = glue("{format(last_observation, format = '%F')} ({tf})"),
+    caption = "x versus y", 
     x = "", 
     y = ""
   ) + 
@@ -124,3 +140,33 @@ df_trs %>%
     axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5), 
     legend.position = "none"
   )
+
+# table ----
+
+# Strongest
+df_trs %>% 
+  group_by(symbol) %>% 
+  slice_max(trs) %>%
+  ungroup() %>% 
+  slice_max(trs, n = 10L) %>% 
+  select(symbol, trs) %>% 
+  kbl(
+    caption = glue("Ten Strongest in {watchlist_name}"), 
+    digits = 2, 
+    col.names = c("Symbol", "Relative Strength"), 
+  ) %>% 
+  kable_paper("hover", full_width = FALSE)
+
+# Weakest
+df_trs %>% 
+  group_by(symbol) %>% 
+  slice_min(trs) %>%
+  ungroup() %>% 
+  slice_min(trs, n = 10L) %>% 
+  select(symbol, trs) %>% 
+  kbl(
+    caption = glue("Ten Strongest in {watchlist_name}"), 
+    digits = 2, 
+    col.names = c("Symbol", "Relative Strength"), 
+  ) %>% 
+  kable_paper("hover", full_width = FALSE)

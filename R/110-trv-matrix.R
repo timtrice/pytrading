@@ -25,13 +25,9 @@
 #' @param trv_slow_n Applies an EMA to `trv` based on the value of `trv_slow_n`
 
 # settings ----
-watchlist_name <- "4000 - Sector ETFs"
-period_type <- "year"
-period <- 1
-frequency_type <- "daily"
-frequency <- 1
-# end_date <- format(Sys.time(), "%F %H:%M:%S")
-need_extended_hours_data <- FALSE
+watchlist_name <- "ETFs"
+tf <- "D1" # M1, M5, M15, M30, D1
+include_today <- FALSE
 vsma_n <- 20L
 trv_fast_n <- 3L
 trv_slow_n <- 8L
@@ -65,29 +61,48 @@ watchlist <-
   filter(name == watchlist_name) %>% 
   unnest(cols = "instrument")
 
-if (exists("end_date")) {
+if (tf == "D1" & include_today) {
   
   ohlc <- td_price_history(
     symbols = c("SPY", watchlist$symbol), 
-    frequency_type = frequency_type, 
-    frequency = frequency, 
-    end_date = end_date, 
-    start_date = start_date, 
-    need_extended_hours_data = need_extended_hours_data
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1, 
+    end_date = format(Sys.time(), format = "%F")
   )
   
-} else {
+} else if (tf == "D1" & !include_today) {
   
   ohlc <- td_price_history(
     symbols = c("SPY", watchlist$symbol), 
-    period_type = period_type, 
-    period = period, 
-    frequency_type = frequency_type, 
-    frequency = frequency, 
-    need_extended_hours_data = need_extended_hours_data
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1
+  )
+  
+} else if (tf == "M5" & include_today) {
+  ohlc <- td_price_history(
+    symbols = c("SPY", watchlist$symbol), 
+    frequency_type = "minute", 
+    frequency = 5, 
+    start_date = format(Sys.time() - lubridate::weeks(180), format = "%F %R"), 
+    end_date = format(Sys.time(), format = "%F %R")
+  )
+  
+} else if (tf == "M5" & !include_today) {
+  ohlc <- td_price_history(
+    symbols = c("SPY", watchlist$symbol), 
+    period_type = "day", 
+    period = 5, 
+    frequency_type = "minute", 
+    frequency = 5
   )
   
 }
+
+last_observation <- last(ohlc$date_time)
 
 ohlc <- split(ohlc, ohlc$symbol)
 
@@ -118,8 +133,8 @@ df_trv %>%
   scale_fill_gradientn(colors = c("darkred", "white", "darkgreen"), values = c(0, 0.5, 1)) + 
   labs(
     title = "True Relative Volume", 
-    subtitle = "TRV of x versus y", 
-    caption = glue("{format({Sys.Date()}, format = '%F')} ({frequency} {frequency_type})"), 
+    subtitle = glue("{format(last_observation, format = '%F')} ({tf})"),
+    caption = "x versus y", 
     x = "", 
     y = ""
   ) + 

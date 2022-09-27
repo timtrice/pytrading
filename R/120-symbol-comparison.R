@@ -1,13 +1,12 @@
 # settings ----
-x_symbol <- "QQQ"
+x_symbol <- "AAPL"
 y_symbol <- "SPY"
-frequency_type <- "minute"
-frequency <- 5
-end_date <- format(Sys.time(), "%F %H:%M:%S")
-vsma_n <- 10L
+tf <- "D1" # M1, M5, M15, M30, D1
+include_today <- FALSE
+vsma_n <- 20L
 atr_n <- 10L
-ema_fast_n <- trs_fast_n <- trv_fast_n <- 3L
-ema_slow_n <- trs_slow_n <- trv_slow_n <- 8L
+ema_fast_n <- trs_fast_n <- trv_fast_n <- 9L
+ema_slow_n <- trs_slow_n <- trv_slow_n <- 21L
 
 # libraries ----
 library(glue)
@@ -25,14 +24,48 @@ source(here("./R/003-refresh-access-token.R"))
 source(here("./R/functions.R"))
 
 # data ----
+if (tf == "D1" & include_today) {
+  
+  ohlc <- td_price_history(
+    symbols = c(x_symbol, y_symbol), 
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1, 
+    end_date = format(Sys.time(), format = "%F")
+  )
+  
+} else if (tf == "D1" & !include_today) {
+  
+  ohlc <- td_price_history(
+    symbols = c(x_symbol, y_symbol), 
+    period_type = "year", 
+    period = 1, 
+    frequency_type = "daily", 
+    frequency = 1
+  )
+  
+} else if (tf == "M5" & include_today) {
+  ohlc <- td_price_history(
+    symbols = c(x_symbol, y_symbol), 
+    frequency_type = "minute", 
+    frequency = 5, 
+    start_date = format(Sys.time() - lubridate::weeks(180), format = "%F %R"), 
+    end_date = format(Sys.time(), format = "%F %R")
+  )
+  
+} else if (tf == "M5" & !include_today) {
+  ohlc <- td_price_history(
+    symbols = c(x_symbol, y_symbol), 
+    period_type = "day", 
+    period = 5, 
+    frequency_type = "minute", 
+    frequency = 5
+  )
+  
+}
 
-#' Get price history
-ohlc <- td_price_history(
-  symbols = c(x_symbol, y_symbol), 
-  frequency_type = frequency_type, 
-  frequency = frequency, 
-  end_date = end_date
-)
+last_observation <- last(ohlc$date_time)
 
 ohlc <- split(ohlc, ohlc$symbol)
 
@@ -66,7 +99,7 @@ chob <-
   chartSeries(
     x = ohlc[[x_symbol]], 
     type = "candlesticks",
-    subset = "last 78",
+    subset = "last 156",
     name = glue("{x_symbol} (v. {y_symbol})"),
     log.scale = FALSE,
     TA = c(
