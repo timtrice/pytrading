@@ -30,7 +30,7 @@ period_type <- "year"
 period <- 1
 frequency_type <- "daily"
 frequency <- 1
-# end_date <- Sys.Date()
+# end_date <- format(Sys.time(), "%F %H:%M:%S")
 need_extended_hours_data <- FALSE
 vsma_n <- 20L
 trv_fast_n <- 3L

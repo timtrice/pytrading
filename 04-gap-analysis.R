@@ -30,6 +30,7 @@ period_type <- "year"
 period <- 1
 frequency_type <- "daily"
 frequency <- 1
+end_date <- format(Sys.time(), "%F %H:%M:%S")
 
 # libraries ----
 library(glue)
@@ -51,7 +52,8 @@ ohlc <- td_price_history(
   period_type = period_type, 
   period = period, 
   frequency_type = frequency_type, 
-  frequency = frequency
+  frequency = frequency, 
+  end_date = end_date
 )
 
 #' Convert each dataframe object to XTS

@@ -3,7 +3,7 @@ x_symbol <- "SPY"
 y_symbol <- "QQQ"
 frequency_type <- "minute"
 frequency <- 5
-end_date <- Sys.Date()
+end_date <- format(Sys.time(), "%F %H:%M:%S")
 vsma_n <- 10L
 atr_n <- 10L
 ema_fast_n <- trs_fast_n <- trv_fast_n <- 3L
