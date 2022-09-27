@@ -7,9 +7,3 @@ output: github_document
 [Trading Business Plan](https://www.reddit.com/r/RealDayTrading/comments/qa86fm/trading_business_plan/)
 
 ## Best Workflow
-
-1. Get Data
-
-```python
-python3 01_get_data.py
-```
