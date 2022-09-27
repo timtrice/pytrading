@@ -1,6 +1,6 @@
 # settings ----
-x_symbol <- "SPY"
-y_symbol <- "QQQ"
+x_symbol <- "QQQ"
+y_symbol <- "SPY"
 frequency_type <- "minute"
 frequency <- 5
 end_date <- format(Sys.time(), "%F %H:%M:%S")
@@ -27,12 +27,12 @@ source(here("./R/functions.R"))
 # data ----
 
 #' Get price history
-  ohlc <- td_price_history(
-    symbols = c(x_symbol, y_symbol), 
-    frequency_type = frequency_type, 
-    frequency = frequency, 
-    end_date = end_date
-  )
+ohlc <- td_price_history(
+  symbols = c(x_symbol, y_symbol), 
+  frequency_type = frequency_type, 
+  frequency = frequency, 
+  end_date = end_date
+)
 
 ohlc <- split(ohlc, ohlc$symbol)
 
