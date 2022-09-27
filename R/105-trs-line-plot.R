@@ -28,7 +28,7 @@ library(tidyr)
 
 # access token ----
 #' Refresh access token
-source(here("./R/03-refresh-access-token.R"))
+source(here("./R/003-refresh-access-token.R"))
 
 # functions ----
 #' Functions

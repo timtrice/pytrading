@@ -26,7 +26,7 @@ commandArgs <- function(...) c(x_symbol, y_symbol, freq)
 
 # symbol comparison ----
 #' This script will go ahead and get our core data.
-source(here::here("./02-symbol-comparison.R"))
+source(here::here("./120-symbol-comparison.R"))
 
 # data ----
 ohlc <- ohlc[[1]]
