@@ -165,7 +165,7 @@ df_trs %>%
   slice_min(trs, n = 10L) %>% 
   select(symbol, trs) %>% 
   kbl(
-    caption = glue("Ten Strongest in {watchlist_name}"), 
+    caption = glue("Ten Weakest in {watchlist_name}"), 
     digits = 2, 
     col.names = c("Symbol", "Relative Strength"), 
   ) %>% 
