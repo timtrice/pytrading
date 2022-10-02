@@ -23,13 +23,20 @@ ga <- function(x) {
   return(x)
 }
 
+#' @title intrada_breaks
+#' @description Helper function to make line charts for itnraday data. 
+#' @source /url{https://stackoverflow.com/questions/61331557/how-to-remove-gaps-on-a-date-axis-in-ggplot2}
+intraday_breaks <- function(x) {
+  x[seq_along(x) %% 10 == 1]  
+}
+
 #' @itle tpc
 #' @description True price change
 tpc <- function(x, atr_n) {
 
-  x$change <- x$close - lag.xts(x$close)
+  x$change <- Cl(x) - Op(x)
   
-  x$atr <- ATR(x[, c("high", "low", "close")], n = atr_n)
+  x$atr <- ATR(HLC(x), n = atr_n)
   
   x$tpc <- x$change/x$atr
   
@@ -55,26 +62,12 @@ tpc <- function(x, atr_n) {
 #' @details Given `x`, any symbol (ideally a stock but could be an ETF) and 
 #'   `y` (ideally a market symbol, e.g., "SPY"), calculates the true 
 #'   performance of `x` to `y`.
-trs <- function(x, y, trs_fast_n, trs_slow_n) {
+trs <- function(x, y) {
   
   x$trs <- x$tpc - y$tpc
   
-  #' Try to handle missing data
-  x.copy <- x
-  x$trs <- na.locf(x$trs)
-  df <- x.copy[is.na(x$trs) != is.na(x.copy$trs),]
-  
-  if (nrow(df) > 0) {
-    if (!exists("problems")) problems <<- list()
-    problems <<- append(problems, list(df), 0)
-    warning("Non-leading NA's found. See `problems` dataset for details.")
-  }
-  
-  x$trs_f <- EMA(x$trs, n = trs_fast_n)
-  
-  x$trs_s <- EMA(x$trs, n = trs_slow_n)
-
   return (x)
+  
 }
 
 #' @title trv
@@ -82,21 +75,6 @@ trs <- function(x, y, trs_fast_n, trs_slow_n) {
 trv <- function(x, y, trv_fast_n, trv_slow_n) {
   
   x$trv <- x$tvc - y$tvc
-  
-  #' Try to handle missing data  
-  x.copy <- x
-  x$trv <- na.locf(x$trv)
-  l <- x[is.na(x$trv) != is.na(x.copy$trv),]
-  
-  if (nrow(l) > 0) {
-    if (!exists("problems")) problems <- list()
-    problems <<- append(problems, list(l), 0)
-    warning("Non-leading NA's found. See `problems` dataset for details.")
-  }
-  
-  x$trv_f <- EMA(x$trv, n = trv_fast_n)
-  
-  x$trv_s <- EMA(x$trv, n = trv_slow_n)
   
   return(x)
   
@@ -121,9 +99,9 @@ tvc <- function(x, vsma_n) {
       .x = s, 
       .f = function(x) {
         
-        x$vsma <- SMA(x$volume, n = vsma_n)
+        x$vsma <- SMA(Vo(x), n = vsma_n)
         
-        x$tvc <- x$volume/x$vsma
+        x$tvc <- Vo(x)/x$vsma
         
         return (x)
         
@@ -140,9 +118,9 @@ tvc <- function(x, vsma_n) {
     # Dealing with daily data. In this case we simply want to calculate the 
     # SMA and the volume in relation to.
     
-    x$vsma <- SMA(x$volume, n = vsma_n)
+    x$vsma <- SMA(Vo(x), n = vsma_n)
     
-    x$tvc <- x$volume/x$vsma
+    x$tvc <- Vo(x)/x$vsma
     
     return (x)
     
