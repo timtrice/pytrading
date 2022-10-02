@@ -10,17 +10,17 @@ import time
 
 load_dotenv()
 
-symbol = sys.argv[1].upper()
-
-frequency = sys.argv[2].upper()
-
-atr_n = int(sys.argv[3])
-
-vsma_n = int(sys.argv[4])
-
-ema_fast_n = int(sys.argv[5])
-
-ema_slow_n = int(sys.argv[6])
+# symbol = sys.argv[1].upper()
+# 
+# frequency = sys.argv[2].upper()
+# 
+# atr_n = int(sys.argv[3])
+# 
+# vsma_n = int(sys.argv[4])
+# 
+# ema_fast_n = int(sys.argv[5])
+# 
+# ema_slow_n = int(sys.argv[6])
 
 API_KEY = os.environ.get("API_KEY")
 REDIRECT_URI = os.environ.get("REDIRECT_URI")
@@ -85,10 +85,10 @@ ohlc["atr"] = ohlc["tr"].ewm(alpha = 1/atr_n, adjust = False).mean()
 ohlc["tpc"] = ohlc["pc"]/ohlc["atr"]
 
 # Add fast ema.
-ohlc["fast_ema"] = ohlc["close"].ewm(span = ema_fast_n, adjust = False).mean()
+ohlc["ema_f"] = ohlc["close"].ewm(span = ema_fast_n, adjust = False).mean()
 
 # Add slow ema
-ohlc["slow_ema"] = ohlc["close"].ewm(span = ema_slow_n, adjust = False).mean()
+ohlc["ema_s"] = ohlc["close"].ewm(span = ema_slow_n, adjust = False).mean()
 
 if frequency == "W1":
 
@@ -100,12 +100,6 @@ elif frequency == "D1":
   
   ohlc["tvc"] = ohlc["volume"]/ohlc["vsma"]
   
-  ohlc["sma50"] = ohlc["close"].rolling(50).mean()
-  
-  ohlc["sma100"] = ohlc["close"].rolling(100).mean()
-  
-  ohlc["sma200"] = ohlc["close"].rolling(200).mean()
-
   # #' Full gap up continuation
   ohlc["fguc"] = np.logical_and(ohlc["open"] > ohlc["high"].shift(1), ohlc["close"] > ohlc["open"])
   
@@ -147,5 +141,3 @@ elif frequency in ("M1", "M5", "M10", "M15", "M30"):
   ohlc["tvc"] = ohlc["volume"]/ohlc["vsma"]
 
 ohlc.set_index("datetime")
-
-print(ohlc.tail(n = 20))

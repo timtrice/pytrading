@@ -62,10 +62,15 @@ tpc <- function(x, atr_n) {
 #' @details Given `x`, any symbol (ideally a stock but could be an ETF) and 
 #'   `y` (ideally a market symbol, e.g., "SPY"), calculates the true 
 #'   performance of `x` to `y`.
-trs <- function(x, y) {
+trs <- function(x, y, trs_fast_n, trs_slow_n) {
   
-  x$trs <- x$tpc - y$tpc
-  
+  z <- left_join(select(x, datetime, tpc), select(y, datetime, tpc), by = "datetime")
+  z$trs <- z$tpc.x - z$tpc.y
+  x <- left_join(x, select(z, datetime, trs), by = "datetime")
+  # Drop NA's.
+  x <- x[complete.cases(x),]
+  x <- tq_mutate(x, select = trs, mutate_fun = EMA, n = trs_fast_n, col_rename = "trs_f")
+  x <- tq_mutate(x, select = trs, mutate_fun = EMA, n = trs_slow_n, col_rename = "trs_s")
   return (x)
   
 }
@@ -74,9 +79,14 @@ trs <- function(x, y) {
 #' @description True Relative Volume
 trv <- function(x, y, trv_fast_n, trv_slow_n) {
   
-  x$trv <- x$tvc - y$tvc
-  
-  return(x)
+  z <- left_join(select(x, datetime, tvc), select(y, datetime, tvc), by = "datetime")
+  z$trv <- z$tvc.x - z$tvc.y
+  x <- left_join(x, select(z, datetime, trv), by = "datetime")
+  # Drop NA's.
+  x <- x[complete.cases(x),]
+  x <- tq_mutate(x, select = trv, mutate_fun = EMA, n = trv_fast_n, col_rename = "trv_f")
+  x <- tq_mutate(x, select = trv, mutate_fun = EMA, n = trv_slow_n, col_rename = "trv_s")
+  return (x)
   
 }
 

@@ -8,8 +8,6 @@ import tda
 
 # symbols = sys.argv[1].upper()
 
-# symbols = ["GOOG", "AAPL"]
-
 load_dotenv()
 
 API_KEY = os.environ.get("API_KEY")

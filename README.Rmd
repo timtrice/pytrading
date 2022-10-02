@@ -112,6 +112,8 @@ With that information one can proceed further to dig down and identify which
 stocks are aiding in moving the sector and/or market.
 
 ```{r trs-matrix}
+# params$watchlist_name <- NA_character_
+# params$frequency <- NA_character_
 source(here::here("./R/105-trs-matrix.R"), echo = TRUE)
 ```
 
