@@ -1,22 +1,28 @@
 #' @title ga
 #' @description Gap Analysis
-#' @details See ?points for acceptable params
 ga <- function(x) {
   
   #' Full gap up continuation
   x$fguc <- x$open > lag.xts(x$high, n = 1L) & x$close > x$open
+  
   #' Full gap up reversal
   x$fgur <- x$open > lag.xts(x$high, n = 1L) & x$close < x$open
+  
   #' Full gap down continuation
   x$fgdc <- x$open < lag.xts(x$low, n = 1L) & x$close < x$open
+  
   #' Full gap down reversal
   x$fgdr <- x$open < lag.xts(x$low, n = 1L) & x$close > x$open
+  
   #' Partial gap up continuation
   x$pguc <- x$open > lag.xts(x$close, n = 1L) & x$open < lag.xts(x$high, n = 1L) & x$close > x$open
+  
   #' Partial gap up reversal
   x$pgur <- x$open > lag.xts(x$close, n = 1L) & x$open < lag.xts(x$high, n = 1L) & x$close < x$open
+  
   #' Partial gap down continuation
   x$pgdc <- x$open < lag.xts(x$close, n = 1L) & x$open > lag.xts(x$low, n = 1L) & x$close < x$open
+  
   #' Partial gap down reversal
   x$pgdr <- x$open < lag.xts(x$close, n = 1L) & x$open > lag.xts(x$low, n = 1L) & x$close > x$open
   
@@ -64,13 +70,35 @@ tpc <- function(x, atr_n) {
 #'   performance of `x` to `y`.
 trs <- function(x, y, trs_fast_n, trs_slow_n) {
   
-  z <- left_join(select(x, datetime, tpc), select(y, datetime, tpc), by = "datetime")
+  z <- left_join(
+    select(x, datetime, tpc), 
+    select(y, datetime, tpc), 
+    by = "datetime"
+  )
+  
   z$trs <- z$tpc.x - z$tpc.y
+  
   x <- left_join(x, select(z, datetime, trs), by = "datetime")
+  
   # Drop NA's.
   x <- x[complete.cases(x),]
-  x <- tq_mutate(x, select = trs, mutate_fun = EMA, n = trs_fast_n, col_rename = "trs_f")
-  x <- tq_mutate(x, select = trs, mutate_fun = EMA, n = trs_slow_n, col_rename = "trs_s")
+  
+  x <- tq_mutate(
+    x, 
+    select = trs, 
+    mutate_fun = EMA, 
+    n = trs_fast_n, 
+    col_rename = "trs_f"
+  )
+  
+  x <- tq_mutate(
+    x, 
+    select = trs, 
+    mutate_fun = EMA, 
+    n = trs_slow_n, 
+    col_rename = "trs_s"
+  )
+  
   return (x)
   
 }
@@ -79,13 +107,35 @@ trs <- function(x, y, trs_fast_n, trs_slow_n) {
 #' @description True Relative Volume
 trv <- function(x, y, trv_fast_n, trv_slow_n) {
   
-  z <- left_join(select(x, datetime, tvc), select(y, datetime, tvc), by = "datetime")
+  z <- left_join(
+    select(x, datetime, tvc), 
+    select(y, datetime, tvc), 
+    by = "datetime"
+  )
+  
   z$trv <- z$tvc.x - z$tvc.y
+  
   x <- left_join(x, select(z, datetime, trv), by = "datetime")
+  
   # Drop NA's.
   x <- x[complete.cases(x),]
-  x <- tq_mutate(x, select = trv, mutate_fun = EMA, n = trv_fast_n, col_rename = "trv_f")
-  x <- tq_mutate(x, select = trv, mutate_fun = EMA, n = trv_slow_n, col_rename = "trv_s")
+  
+  x <- tq_mutate(
+    x, 
+    select = trv, 
+    mutate_fun = EMA, 
+    n = trv_fast_n, 
+    col_rename = "trv_f"
+  )
+  
+  x <- tq_mutate(
+    x, 
+    select = trv, 
+    mutate_fun = EMA, 
+    n = trv_slow_n, 
+    col_rename = "trv_s"
+  )
+  
   return (x)
   
 }
