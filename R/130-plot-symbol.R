@@ -1,7 +1,7 @@
 #' @title Plot symbol
 #' @description How to get ski
 #' @details By default, if a symbol is not explicitly named then the chart 
-#'   will plot `params$stock`. Otherwise, it will plot the symbol passed.
+#'   will plot `params$symbol`. Otherwise, it will plot the symbol passed.
 #' @TODO change date format of x-axis. Have it correct now, in part. But it is 
 #'   not going to work on different scales. Need to find a way to customize this 
 #'   depending on the value of `params$frequency`.
@@ -11,7 +11,6 @@ library(dplyr)
 library(glue)
 library(highcharter)
 library(purrr)
-library(reticulate)
 library(tidyquant)
 
 ##----options-------------------------------------------------------------------
@@ -25,36 +24,15 @@ library(tidyquant)
 ##----functions-----------------------------------------------------------------
 source(here::here("./R/functions.R"))
 
-## ----instrument-details-------------------------------------------------------
-# This script will retrieve fundamental details on symbols. The advantage here 
-# is that it has the symbols' description (e.g., company name), exchange, and 
-# dividend info which could come in handy on plots.
+## ----data---------------------------------------------------------------------
+ohlc <- df$ohlc
 
-py$symbols <- params$stock
-source_python(here::here("./py/008-get-instrument.py"))
+if (!(params$symbol %in% names(ohlc)))
+  stop(glue("{params$symbol} is not in OHLC dataset."), call. = FALSE)
 
-## ----price-history------------------------------------------------------------
-# Get OHLC data for all symbols
-ohlc <- map_df(
-  .x = c(params$market, params$stock), 
-  .f = function(x) {
-    py$symbol <- x
-    py$frequency <- params$frequency
-    py$atr_n <- params$atr_n
-    py$vsma_n <- params$vsma_n
-    py$ema_fast_n <- params$ema_fast_n
-    py$ema_slow_n <- params$ema_slow_n
-    
-    source_python(here::here("./py/009-get-price-history.py"))
-    return (ohlc)
-  }
-)
-
-# Get date and time of last observation
-last_observation <- max(ohlc$datetime)
-
-# Split datasets by symbol
-ohlc <- split(ohlc, f = ohlc$symbol)
+# Get date and time of last observation. SPY should always be in the dataset so 
+# we'll look there.
+last_observation <- max(ohlc$SPY$datetime)
 
 # Calculate TRS against `params$market`
 ohlc <- map_at(
@@ -80,8 +58,8 @@ ohlc <- map_at(
   )
 )
 
-# Bind back the dataframes
-ohlc <-ohlc[[params$stock]]
+# Extract symbol OHLC
+ohlc <-ohlc[[params$symbol]]
 
 # Trim dataset to last 78 rows. This seems to look good on all time frames 
 # without cluttering things up.
@@ -89,7 +67,7 @@ ohlc <- tail(ohlc, n = 156L)
 
 # If stock is "SPY" then we can't calculate TRS or TRV. Instead, just take the 
 # EMAs for both `tpc` and `tvc` and plot them.
-if (params$stock == "SPY") {
+if (params$symbol == "SPY") {
   
   ohlc <- tq_mutate(ohlc, select = tpc, mutate_fun = EMA, n = params$trs_fast_n, col_rename = "trs_f")
   
@@ -113,7 +91,7 @@ if (params$stock == "SPY") {
 
 # Have to convert to xts object else won't plot bars on chart
 ohlc <- xts(
-  x = ohlc[, -c(1:2)], 
+  x = select(ohlc, -c("datetime", "symbol")), 
   order.by = as.POSIXct(ohlc$datetime), 
   tz = "America/New_York"
 )
@@ -138,10 +116,10 @@ highchart(type = "stock", theme = hc_theme_elementary()) %>%
   hc_navigator(enabled = FALSE) %>%
   hc_rangeSelector(enabled = FALSE) %>%
   hc_scrollbar(enabled = FALSE) %>%
-  hc_title(text = params$stock, align = "left") %>%
+  hc_title(text = params$symbol, align = "left") %>%
   hc_subtitle(
     text = glue(
-      "{details[[{params$stock}]]$description} - {details[[{params$stock}]]$exchange}"
+      "{df$details[df$details$symbol == {params$symbol},]$description} - {df$details[df$details$symbol == {params$symbol},]$exchange}"
     ), 
     align = "left"
   ) %>%
@@ -160,7 +138,7 @@ highchart(type = "stock", theme = hc_theme_elementary()) %>%
   ) %>%
   hc_add_series(
     ohlc, 
-    name = params$stock, 
+    name = params$symbol, 
     upColor = "white", 
     color = "black", 
     dataGrouping = list(enabled = FALSE)
@@ -240,7 +218,7 @@ highchart(type = "stock", theme = hc_theme_elementary()) %>%
           ),
           align = "left",
           text = glue(
-            "<b>{params$stock} ({params$frequency})</b>&nbsp;",
+            "<b>{params$symbol} ({params$frequency})</b>&nbsp;",
             "&nbsp;&#9830;&nbsp;",
             "<span style='color: #0000FF'>EMA({params$ema_fast_n}): ${formatC(last(ohlc$ema_f)[[1]], format = 'f', digits = 3, big.mark = ',')}</span>",
             "&nbsp;&#9830;&nbsp;",
@@ -314,7 +292,7 @@ highchart(type = "stock", theme = hc_theme_elementary()) %>%
     filename = glue(
       "{format(last_observation, format = '%F-%H%M')}", 
       " - ", 
-      "{params$stock}", 
+      "{params$symbol}", 
       " - ", 
       "{params$frequency}"
     ), 

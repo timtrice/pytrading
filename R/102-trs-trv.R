@@ -8,40 +8,19 @@ library(highcharter)
 library(ggplot2)
 library(glue)
 library(purrr)
-library(reticulate)
 library(tidyquant)
 library(tidyr)
 
 ##----functions-----------------------------------------------------------------
 source(here::here("./R/functions.R"))
 
-## ----watchlists---------------------------------------------------------------
-# This python script uses the python TDA API library to get all watchlists in 
-# the acccount.
-source_python(here::here("./py/005-get-watchlists.py"))
+##----data----------------------------------------------------------------------
 
-#' Filter on specified watchlist
-watchlist <- filter(watchlists, name == params$watchlist_name)
+ohlc <- df$ohlc
 
-## ----price-history------------------------------------------------------------
-# Get OHLC data for all symbols
-ohlc <- map_df(
-  .x = c(params$market, watchlist$instrument.symbol), 
-  .f = function(x) {
-    py$symbol <- x
-    py$frequency <- params$frequency
-    py$atr_n <- params$atr_n
-    py$vsma_n <- params$vsma_n
-    py$ema_fast_n <- params$ema_fast_n
-    py$ema_slow_n <- params$ema_slow_n
-    
-    source_python(here::here("./py/009-get-price-history.py"))
-    return (ohlc)
-  }
-)
-
-# Get date and time of last observation
-last_observation <- max(ohlc$datetime)
+# Get date and time of last observation. SPY should always be in the dataset so 
+# we'll look there.
+last_observation <- max(ohlc$SPY$datetime)
 
 # Format a subttitle for all plots showing the date (if weekly or daily) and 
 # time (if intraday) along with the frequency.
@@ -54,9 +33,6 @@ if (!(params$frequency %in% c("W1", "D1"))) {
     "{format(last_observation, format = '%F')} ({params$freq})"
   )
 }
-
-# Split datasets by symbol
-ohlc <- split(ohlc, f = ohlc$symbol)
 
 # Calculate TRS against `params$market`
 ohlc <- map_at(
