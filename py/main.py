@@ -65,6 +65,12 @@ async def main():
   watchlists = watchlists.loc[watchlists["name"] == watchlist,]
   
   symbols = watchlists["instrument.symbol"].tolist()
+  
+  # Add SPY for market relationship analysis
+  symbols.append("SPY")
+  
+  # Ensure there are no duplicates
+  symbols = [*set(symbols)]
 
   # Create `details` dataframe placeholder
   details = pd.DataFrame()
