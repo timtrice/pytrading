@@ -1,3 +1,92 @@
+#' @title compare_symbols
+#' @description compare symbols either via `tpc`
+symbols_tpc <- function(ohlc) {
+  
+  # Get last row of each dataset to obtain `tpc` values
+  last_tpc <-
+    ohlc %>% 
+    group_by(symbol) %>% 
+    slice_tail(n = 1L) %>% 
+    select(symbol, tpc) %>% 
+    ungroup()
+  
+  # Filter on top 10 and bottom 10 symbols if list is large enough
+  if (nrow(last_tpc) > 20) 
+    last_tpc <- rbind(
+      slice_max(last_tpc, order_by = tpc, n = 10L), 
+      slice_min(last_tpc, order_by = tpc, n = 10L)
+    )
+  
+  ##----total-relative-strength-------------------------------------------------
+  # Calculate `tpc` of each symbol against each other
+  df_trs <- lapply(last_tpc$tpc, FUN = function(.x, .y) {.x - .y}, last_tpc$tpc)
+  
+  # Bind results into dataframe
+  df_trs <- do.call(rbind.data.frame, df_trs)
+  
+  # Rename
+  names(df_trs) <- last_tpc$symbol
+  
+  # Add `symbol` to new dataframe
+  df_trs <- mutate(df_trs, symbol = last_tpc$symbol)
+  
+  # Pivot longer for plotting
+  df_trs <- pivot_longer(
+    df_trs, 
+    cols = -symbol, 
+    names_to = "symbol2", 
+    values_to = "trs"
+  )
+  
+  return (df_trs)
+
+}
+
+#' @title compare_symbols
+#' @description compare symbols either via `tvc`
+symbols_tvc <- function(ohlc) {
+
+  ##----last-tvc----------------------------------------------------------------
+  # Get last row of each dataset to obtain `tvc` values
+  last_tvc <-
+    ohlc %>% 
+    group_by(symbol) %>% 
+    slice_tail(n = 1L) %>% 
+    select(symbol, tvc) %>% 
+    ungroup()
+  
+  # Filter on top 10 and bottom 10 symbols if list is large enough
+  if (nrow(last_tvc) > 20) 
+    last_tvc <- rbind(
+      slice_max(last_tvc, order_by = tvc, n = 10L), 
+      slice_min(last_tvc, order_by = tvc, n = 10L)
+    )
+  
+  ##----total-relative-volume---------------------------------------------------
+  # Calculate `tvc` of each symbol against each other
+  df_trv <- lapply(last_tvc$tvc, FUN = function(.x, .y) {.x - .y}, last_tvc$tvc)
+  
+  # Bind results into dataframe
+  df_trv <- do.call(rbind.data.frame, df_trv)
+  
+  # Rename
+  names(df_trv) <- last_tvc$symbol
+  
+  # Add `symbol` to new dataframe
+  df_trv <- mutate(df_trv, symbol = last_tvc$symbol)
+  
+  # Pivot longer for plotting
+  df_trv <- pivot_longer(
+    df_trv, 
+    cols = -symbol, 
+    names_to = "symbol2", 
+    values_to = "trv"
+  )
+  
+  return(df_trv)
+
+}
+
 #' @title ga
 #' @description Gap Analysis
 ga <- function(x) {

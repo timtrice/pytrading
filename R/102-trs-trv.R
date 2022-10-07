@@ -61,79 +61,29 @@ ohlc <- map_at(
 # Bind back the dataframes
 ohlc <-bind_rows(ohlc)
 
-##----last-tpc------------------------------------------------------------------
-# Get last row of each dataset to obtain `tpc` values
-last_tpc <-
-  ohlc %>% 
-  group_by(symbol) %>% 
-  slice_tail(n = 1L) %>% 
-  select(symbol, tpc) %>% 
-  ungroup()
+# Filter on dates
+ohlc <- filter(ohlc, datetime >= params$start_date & datetime <= params$end_date)
 
-# Filter on top 10 and bottom 10 symbols if list is large enough
-if (nrow(last_tpc) > 20) 
-  last_tpc <- rbind(
-    slice_max(last_tpc, order_by = tpc, n = 10L), 
-    slice_min(last_tpc, order_by = tpc, n = 10L)
+# Get date and time of last observation.
+last_observation <- max(ohlc$datetime)
+
+# Format a subttitle for all plots showing the date (if weekly or daily) and 
+# time (if intraday) along with the frequency.
+if (!(params$frequency %in% c("W1", "D1"))) {
+  caption <- glue(
+    "{format(last_observation, format = '%F %T %Z')} ({params$frequency})"
   )
-
-##----last-tvc------------------------------------------------------------------
-# Get last row of each dataset to obtain `tvc` values
-last_tvc <-
-  ohlc %>% 
-  group_by(symbol) %>% 
-  slice_tail(n = 1L) %>% 
-  select(symbol, tvc) %>% 
-  ungroup()
-
-# Filter on top 10 and bottom 10 symbols if list is large enough
-if (nrow(last_tvc) > 20) 
-  last_tvc <- rbind(
-    slice_max(last_tvc, order_by = tvc, n = 10L), 
-    slice_min(last_tvc, order_by = tvc, n = 10L)
+} else {
+  caption <- glue(
+    "{format(last_observation, format = '%F')} ({params$frequency})"
   )
+}
 
 ##----total-relative-strength---------------------------------------------------
-# Calculate `tpc` of each symbol against each other
-df_trs <- lapply(last_tpc$tpc, FUN = function(.x, .y) {.x - .y}, last_tpc$tpc)
-
-# Bind results into dataframe
-df_trs <- do.call(rbind.data.frame, df_trs)
-
-# Rename
-names(df_trs) <- last_tpc$symbol
-
-# Add `symbol` to new dataframe
-df_trs <- mutate(df_trs, symbol = last_tpc$symbol)
-
-# Pivot longer for plotting
-df_trs <- pivot_longer(
-  df_trs, 
-  cols = -symbol, 
-  names_to = "symbol2", 
-  values_to = "trs"
-)
+df_trs <- symbols_tpc(ohlc)
 
 ##----total-relative-volume-----------------------------------------------------
-# Calculate `tvc` of each symbol against each other
-df_trv <- lapply(last_tvc$tvc, FUN = function(.x, .y) {.x - .y}, last_tvc$tvc)
-
-# Bind results into dataframe
-df_trv <- do.call(rbind.data.frame, df_trv)
-
-# Rename
-names(df_trv) <- last_tvc$symbol
-
-# Add `symbol` to new dataframe
-df_trv <- mutate(df_trv, symbol = last_tvc$symbol)
-
-# Pivot longer for plotting
-df_trv <- pivot_longer(
-  df_trv, 
-  cols = -symbol, 
-  names_to = "symbol2", 
-  values_to = "trv"
-)
+df_trv <- symbols_tvc(ohlc)
 
 ##----trs-matrix----------------------------------------------------------------
 df_trs %>% 
