@@ -30,10 +30,6 @@ ohlc <- df$ohlc
 if (!(params$symbol %in% names(ohlc)))
   stop(glue("{params$symbol} is not in OHLC dataset."), call. = FALSE)
 
-# Get date and time of last observation. SPY should always be in the dataset so 
-# we'll look there.
-last_observation <- max(ohlc$SPY$datetime)
-
 # Calculate TRS against `params$market`
 ohlc <- map_at(
   .x = ohlc, 
@@ -61,10 +57,6 @@ ohlc <- map_at(
 # Extract symbol OHLC
 ohlc <-ohlc[[params$symbol]]
 
-# Trim dataset to last 78 rows. This seems to look good on all time frames 
-# without cluttering things up.
-ohlc <- tail(ohlc, n = 156L)
-
 # If stock is "SPY" then we can't calculate TRS or TRV. Instead, just take the 
 # EMAs for both `tpc` and `tvc` and plot them.
 if (params$symbol == "SPY") {
@@ -88,6 +80,29 @@ if (params$symbol == "SPY") {
   ohlc <- tq_mutate(ohlc, select = trv, mutate_fun = EMA, n = params$trv_slow_n, col_rename = "trv_s")
 
 }
+
+# Filter on dates
+ohlc <- filter(ohlc, datetime >= params$start_date & datetime <= params$end_date)
+
+# Get date and time of last observation. SPY should always be in the dataset so 
+# we'll look there.
+last_observation <- max(ohlc$datetime)
+
+# Format a subttitle for all plots showing the date (if weekly or daily) and 
+# time (if intraday) along with the frequency.
+if (!(params$frequency %in% c("W1", "D1"))) {
+  caption <- glue(
+    "{format(last_observation, format = '%F %T %Z')} ({params$frequency})"
+  )
+} else {
+  caption <- glue(
+    "{format(last_observation, format = '%F')} ({params$frequency})"
+  )
+}
+
+# Trim dataset to last 78 rows. This seems to look good on all time frames 
+# without cluttering things up.
+ohlc <- tail(ohlc, n = 156L)
 
 # Have to convert to xts object else won't plot bars on chart
 ohlc <- xts(
@@ -119,14 +134,21 @@ highchart(type = "stock", theme = hc_theme_elementary()) %>%
   hc_title(text = params$symbol, align = "left") %>%
   hc_subtitle(
     text = glue(
-      "{df$details[df$details$symbol == {params$symbol},]$description} - {df$details[df$details$symbol == {params$symbol},]$exchange}"
+      "{df$details[df$details$symbol == {params$symbol},]$description}", 
+      " - ", 
+      "{df$details[df$details$symbol == {params$symbol},]$exchange}" 
     ), 
     align = "left"
   ) %>%
   hc_caption(
-    text = "Tim Trice (https://timtrice.substack.com/)", 
-    useHTML = TRUE, 
+    text = caption, 
+    # useHTML = TRUE, 
     align = "right"
+  ) %>% 
+  hc_credits(
+    enabled = TRUE, 
+    text = "https://timtrice.substack.com/", 
+    href = "https://timtrice.substack.com/"
   ) %>% 
   hc_yAxis_multiples(
     create_axis(

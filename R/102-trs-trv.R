@@ -18,22 +18,6 @@ source(here::here("./R/functions.R"))
 
 ohlc <- df$ohlc
 
-# Get date and time of last observation. SPY should always be in the dataset so 
-# we'll look there.
-last_observation <- max(ohlc$SPY$datetime)
-
-# Format a subttitle for all plots showing the date (if weekly or daily) and 
-# time (if intraday) along with the frequency.
-if (!(params$frequency %in% c("W1", "D1"))) {
-  subtitle <- glue(
-    "{format(last_observation, format = '%F %T %Z')} ({params$freq})"
-  )
-} else {
-  subtitle <- glue(
-    "{format(last_observation, format = '%F')} ({params$freq})"
-  )
-}
-
 # Calculate TRS against `params$market`
 ohlc <- map_at(
   .x = ohlc, 
@@ -96,7 +80,7 @@ df_trs %>%
   ) + 
   labs(
     title = glue("True Relative Strength - {params$watchlist_name}"), 
-    subtitle = subtitle, 
+    subtitle = caption, 
     caption = "Tim Trice (https://timtrice.substack.com/",
     x = "", 
     y = ""
@@ -122,6 +106,7 @@ ohlc %>%
     names_to = "key",
     values_to = "value"
   ) %>%
+  # print(n = 22L) %>% 
   # {.}
   ggplot(aes(x = datetime, y = value, group = key, color = key)) + 
   geom_line() + 
@@ -130,7 +115,7 @@ ohlc %>%
   scale_color_manual(guide = "none", values = c("#0000FF", "#FF0000")) +
   labs(
     title = glue("True Relative Strength - {params$watchlist}"), 
-    subtitle = subtitle, 
+    subtitle = caption, 
     caption = "Tim Trice (https://timtrice.substack.com/)",
     x = "Date", 
     y = "TRS"
@@ -138,32 +123,32 @@ ohlc %>%
   theme_bw()
 
 ##----trs-ten-strongest---------------------------------------------------------
-df_trs %>% 
-  group_by(symbol) %>% 
-  slice_max(trs) %>%
-  ungroup() %>% 
-  slice_max(trs, n = 10L) %>% 
-  select(symbol, trs) %>% 
-  kableExtra::kbl(
-    caption = glue("Ten Strongest in {params$watchlist_name}"), 
-    digits = 2, 
-    col.names = c("Symbol", "Relative Strength"), 
-  ) %>% 
-  kableExtra::kable_paper("hover", full_width = FALSE)
+# df_trs %>% 
+#   group_by(symbol) %>% 
+#   slice_max(trs) %>%
+#   ungroup() %>% 
+#   slice_max(trs, n = 10L) %>% 
+#   select(symbol, trs) %>% 
+#   kableExtra::kbl(
+#     caption = glue("Ten Strongest in {params$watchlist_name}"), 
+#     digits = 2, 
+#     col.names = c("Symbol", "Relative Strength"), 
+#   ) %>% 
+#   kableExtra::kable_paper("hover", full_width = FALSE)
 
 ##----trs-ten-weakest-----------------------------------------------------------
-df_trs %>% 
-  group_by(symbol) %>% 
-  slice_min(trs) %>%
-  ungroup() %>% 
-  slice_min(trs, n = 10L) %>% 
-  select(symbol, trs) %>% 
-  kableExtra::kbl(
-    caption = glue("Ten Weakest in {params$watchlist_name}"), 
-    digits = 2, 
-    col.names = c("Symbol", "Relative Strength"), 
-  ) %>% 
-  kableExtra::kable_paper("hover", full_width = FALSE)
+# df_trs %>% 
+#   group_by(symbol) %>% 
+#   slice_min(trs) %>%
+#   ungroup() %>% 
+#   slice_min(trs, n = 10L) %>% 
+#   select(symbol, trs) %>% 
+#   kableExtra::kbl(
+#     caption = glue("Ten Weakest in {params$watchlist_name}"), 
+#     digits = 2, 
+#     col.names = c("Symbol", "Relative Strength"), 
+#   ) %>% 
+#   kableExtra::kable_paper("hover", full_width = FALSE)
 
 ##----trv-matrix----------------------------------------------------------------
 df_trv %>% 
@@ -176,7 +161,7 @@ df_trv %>%
   ) + 
   labs(
     title = glue("True Relative Volume - {params$watchlist_name}"), 
-    subtitle = subtitle, 
+    subtitle = caption, 
     caption = "Tim Trice (https://timtrice.substack.com/",
     x = "", 
     y = ""
@@ -210,7 +195,7 @@ ohlc %>%
   scale_color_manual(guide = "none", values = c("#0000FF", "#FF0000")) +
   labs(
     title = glue("True Relative Volume - {params$watchlist}"), 
-    subtitle = subtitle, 
+    subtitle = caption, 
     caption = "Tim Trice (https://timtrice.substack.com/)",
     x = "Date", 
     y = "TRV"
@@ -218,32 +203,32 @@ ohlc %>%
   theme_bw()
 
 ##----trv-ten-strongest---------------------------------------------------------
-df_trv %>% 
-  group_by(symbol) %>% 
-  slice_max(trv) %>%
-  ungroup() %>% 
-  slice_max(trv, n = 10L) %>% 
-  select(symbol, trv) %>% 
-  kableExtra::kbl(
-    caption = glue("Ten Highest Volume in {params$watchlist_name}"), 
-    digits = 2, 
-    col.names = c("Symbol", "Relative Volume"), 
-  ) %>% 
-  kableExtra::kable_paper("hover", full_width = FALSE)
+# df_trv %>% 
+#   group_by(symbol) %>% 
+#   slice_max(trv) %>%
+#   ungroup() %>% 
+#   slice_max(trv, n = 10L) %>% 
+#   select(symbol, trv) %>% 
+#   kableExtra::kbl(
+#     caption = glue("Ten Highest Volume in {params$watchlist_name}"), 
+#     digits = 2, 
+#     col.names = c("Symbol", "Relative Volume"), 
+#   ) %>% 
+#   kableExtra::kable_paper("hover", full_width = FALSE)
 
 ##----trv-ten-weakest-----------------------------------------------------------
-df_trv %>% 
-  group_by(symbol) %>% 
-  slice_min(trv) %>%
-  ungroup() %>% 
-  slice_min(trv, n = 10L) %>% 
-  select(symbol, trv) %>% 
-  kableExtra::kbl(
-    caption = glue("Ten Lowest Volume in {params$watchlist_name}"), 
-    digits = 2, 
-    col.names = c("Symbol", "Relative Volume"), 
-  ) %>% 
-  kableExtra::kable_paper("hover", full_width = FALSE)
+# df_trv %>% 
+#   group_by(symbol) %>% 
+#   slice_min(trv) %>%
+#   ungroup() %>% 
+#   slice_min(trv, n = 10L) %>% 
+#   select(symbol, trv) %>% 
+#   kableExtra::kbl(
+#     caption = glue("Ten Lowest Volume in {params$watchlist_name}"), 
+#     digits = 2, 
+#     col.names = c("Symbol", "Relative Volume"), 
+#   ) %>% 
+#   kableExtra::kable_paper("hover", full_width = FALSE)
 
 ##----scatterplot---------------------------------------------------------------
 ohlc %>%
@@ -262,14 +247,19 @@ ohlc %>%
   ) %>% 
   hc_legend(enabled = FALSE) %>% 
   hc_title(text = "True Price vs True Volume", align = "left") %>%
-  hc_subtitle(
-    text = subtitle, 
-    align = "left"
-  ) %>%
+  # hc_subtitle(
+  #   text = subtitle, 
+  #   align = "left"
+  # ) %>%
   hc_caption(
-    text = "Tim Trice (https://timtrice.substack.com/)", 
+    text = caption, 
     align = "right"
   ) %>%
+  hc_credits(
+    enabled = TRUE, 
+    text = "https://timtrice.substack.com/", 
+    href = "https://timtrice.substack.com/"
+  ) %>% 
   hc_exporting(
     enabled = TRUE,
     scale = 1, 
