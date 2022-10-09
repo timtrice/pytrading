@@ -19,8 +19,8 @@ API_KEY = os.environ.get("API_KEY")
 REDIRECT_URI = os.environ.get("REDIRECT_URI")
 TOKEN_PATH = '/home/timtrice/Projects/trading/token.json'
 
-# watchlist = "Example"
-# frequency = "D1"
+watchlist = "Example"
+frequency = "D1"
 atr_n = 10
 vsma_n = 10
 ema_fast_n = 9

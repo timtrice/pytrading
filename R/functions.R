@@ -1,91 +1,3 @@
-#' @title compare_symbols
-#' @description compare symbols either via `tpc`
-symbols_tpc <- function(ohlc) {
-  
-  # Get last row of each dataset to obtain `tpc` values
-  last_tpc <-
-    ohlc %>% 
-    group_by(symbol) %>% 
-    slice_tail(n = 1L) %>% 
-    select(symbol, tpc) %>% 
-    ungroup()
-  
-  # Filter on top 10 and bottom 10 symbols if list is large enough
-  if (nrow(last_tpc) > 20) 
-    last_tpc <- rbind(
-      slice_max(last_tpc, order_by = tpc, n = 10L), 
-      slice_min(last_tpc, order_by = tpc, n = 10L)
-    )
-  
-  ##----total-relative-strength-------------------------------------------------
-  # Calculate `tpc` of each symbol against each other
-  df_trs <- lapply(last_tpc$tpc, FUN = function(.x, .y) {.x - .y}, last_tpc$tpc)
-  
-  # Bind results into dataframe
-  df_trs <- do.call(rbind.data.frame, df_trs)
-  
-  # Rename
-  names(df_trs) <- last_tpc$symbol
-  
-  # Add `symbol` to new dataframe
-  df_trs <- mutate(df_trs, symbol = last_tpc$symbol)
-  
-  # Pivot longer for plotting
-  df_trs <- pivot_longer(
-    df_trs, 
-    cols = -symbol, 
-    names_to = "symbol2", 
-    values_to = "trs"
-  )
-  
-  return (df_trs)
-
-}
-
-#' @title compare_symbols
-#' @description compare symbols either via `tvc`
-symbols_tvc <- function(ohlc) {
-
-  ##----last-tvc----------------------------------------------------------------
-  # Get last row of each dataset to obtain `tvc` values
-  last_tvc <-
-    ohlc %>% 
-    group_by(symbol) %>% 
-    slice_tail(n = 1L) %>% 
-    select(symbol, tvc) %>% 
-    ungroup()
-  
-  # Filter on top 10 and bottom 10 symbols if list is large enough
-  if (nrow(last_tvc) > 20) 
-    last_tvc <- rbind(
-      slice_max(last_tvc, order_by = tvc, n = 10L), 
-      slice_min(last_tvc, order_by = tvc, n = 10L)
-    )
-  
-  ##----total-relative-volume---------------------------------------------------
-  # Calculate `tvc` of each symbol against each other
-  df_trv <- lapply(last_tvc$tvc, FUN = function(.x, .y) {.x - .y}, last_tvc$tvc)
-  
-  # Bind results into dataframe
-  df_trv <- do.call(rbind.data.frame, df_trv)
-  
-  # Rename
-  names(df_trv) <- last_tvc$symbol
-  
-  # Add `symbol` to new dataframe
-  df_trv <- mutate(df_trv, symbol = last_tvc$symbol)
-  
-  # Pivot longer for plotting
-  df_trv <- pivot_longer(
-    df_trv, 
-    cols = -symbol, 
-    names_to = "symbol2", 
-    values_to = "trv"
-  )
-  
-  return(df_trv)
-
-}
 
 #' @title ga
 #' @description Gap Analysis
@@ -118,7 +30,120 @@ ga <- function(x) {
   return(x)
 }
 
-#' @title intrada_breaks
+#' @title get_price_history
+get_price_history <- function(
+    symbol, frequency, atr_n = 10, vsma_n = 10L, client
+  ) {
+  
+  if (frequency == "W1") {
+    r <- client$get_price_history_every_week(symbol, need_extended_hours_data = FALSE)
+  } else if (frequency == "D1") {
+    r <- client$get_price_history_every_day(symbol, need_extended_hours_data = FALSE)
+  } else if (frequency == "M30") {
+    r <- client$get_price_history_every_thirty_minutes(symbol, need_extended_hours_data = FALSE)
+  } else if (frequency == "M15") {
+    r <- client$get_price_history_every_fifteen_minutes(symbol, need_extended_hours_data = FALSE)
+  } else if (frequency == "M10") {
+    r <- client$get_price_history_every_ten_minutes(symbol, need_extended_hours_data = FALSE)
+  } else if (frequency == "M5") {
+    r <- client$get_price_history_every_five_minutes(symbol, need_extended_hours_data = FALSE)
+  } else if (frequency == "M1") {
+    r <- client$get_price_history_every_minute(symbol, need_extended_hours_data = FALSE)
+  }
+  
+  if (r$status_code != 200)
+    stop(r$reason_phrase, call. = FALSE)
+  
+  # Extract content
+  content <- parse_json(r$content)
+  
+  r <- r$aclose()
+  
+  df <- tibble(symbol = content$symbol, ohlc = content$candles)
+  
+  df <- unnest_wider(df, ohlc)
+  
+  # Convert `datetime` from milliseconds to date/time value using UTC tz.
+  df$datetime <- as.POSIXct(
+    x = df$datetime/1000, 
+    tz = "America/New_York", 
+    origin = "1970-01-01"
+  )
+
+  # Convert to xts
+  df <- xts(
+    x = select(df, -c("datetime", "symbol")), 
+    order.by = df$datetime, 
+    tz = "America/New_York"
+  )
+  
+  ##----technicals--------------------------------------------------------------
+  
+  # Calculate price change for the day.
+  df$pc <- df$close - df$open
+  
+  atr <- ATR(HLC(df), n = atr_n)
+  
+  # Have to rename the cols in `atr` in order to avoid issues with other 
+  # functions that like retards use pattern matching to find names as opposed 
+  # to just actually using the fucking name. So many functions such as H() or 
+  # L() may return these cols instead of high or low - you know, like they're 
+  # supposed to???????????
+  colnames(atr)[grep("trueHigh", colnames(atr))] <- "th"
+
+  colnames(atr)[grep("trueLow", colnames(atr))] <- "tl"
+  
+  df <- merge.xts(df, atr)
+  
+  df$tpc <- df$pc/df$atr
+  
+  # Volume
+  # When calculating true volume, a standard SMA is applied to volume for
+  # weekly and daily bars. However, when applied to intraday data, a SMA is
+  # applied only to the same time period over the last `n` days. So, if we have
+  # a 5-minute dataset, then the volume for each period is calculated seperately
+  # from other periods over the last `n` days. For example, the 9:30 bar may
+  # have a value of 1,000,000. But if we calculate the average of 9:30 bars over
+  # the last 20 days we may find the average is 1,500,000. So a value of
+  # 1,000,000 is actually 66% lower than "average" for that 9:30 bar. The
+  # advantage this offers is that we can see true relative volume and if a
+  # particular bar is actually exhibiting higher than normal volume or is just
+  # higher than the last `n` bars but lower for that specific time frame.
+  
+  if (frequency %in% c("W1", "D1")) {
+
+    # # Dealing with daily or weekly data we simply apply a vsma to the last
+    # # `n` bars.
+    df$vsma <- SMA(Vo(df), n = vsma_n)
+    
+    df$tvc <- Vo(df)/df$vsma
+
+  } else {
+
+    # Create a list split on `datetime`
+    s <- split(df, format(index(df), format = "%H:%M"))
+
+    a <- map(
+      .x = s, 
+      .f = function(x) {
+        x$vsma <- SMA(Vo(x), n = vsma_n)
+        
+        x$tvc <- Vo(x)/x$vsma
+        
+        return(x)
+        
+      }
+    )
+    
+    df <- as.xts(do.call(rbind, a))
+
+  }
+  
+  return(df)
+  
+}
+
+#' @title intraday_breaks
 #' @description Helper function to make line charts for itnraday data. 
 #' @source /url{https://stackoverflow.com/questions/61331557/how-to-remove-gaps-on-a-date-axis-in-ggplot2}
 intraday_breaks <- function(x) {
@@ -128,7 +153,7 @@ intraday_breaks <- function(x) {
 #' @itle tpc
 #' @description True price change
 tpc <- function(x, atr_n) {
-
+  
   x$change <- Cl(x) - Op(x)
   
   x$atr <- ATR(HLC(x), n = atr_n)
