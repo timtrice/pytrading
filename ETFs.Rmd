@@ -1,0 +1,457 @@
+---
+title: "ETFs"
+author: "Tim Trice"
+output: 
+  html_document:
+    toc: true
+    toc_depth: 3
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  eval = TRUE, 
+  echo = FALSE, 
+  error = FALSE, 
+  include = TRUE, 
+  message = FALSE, 
+  warning = FALSE, 
+  fig.width = 9, 
+  dpi = 150
+)
+```
+
+```{r settings}
+params <- list(
+  "watchlist" = "XLE", 
+  "symbols" = NA_character_, 
+  "market" = "SPY", 
+  "frequency" = "D1",
+  start_datetime = Sys.Date() - lubridate::years(1),
+  end_datetime = Sys.Date(),
+  atr_n = 10L, 
+  vsma_n = 10L, 
+  ema_fast_n = 9L, 
+  ema_slow_n = 21L,
+  trs_fast_n = 9L, 
+  trs_slow_n = 21L,
+  trv_fast_n = 9L, 
+  trv_slow_n = 21L
+)
+
+trs_line_fig_height <- 100L
+```
+
+```{r libraries}
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+library(glue)
+library(highcharter)
+library(reticulate)
+library(purrr)
+library(tibble)
+library(tidyr)
+```
+
+```{r functions}
+source(here::here("./R/functions.R"))
+```
+
+```{r data, eval = FALSE}
+# Load all watchlists
+source_python(here::here("./py/get_watchlists.py"))
+
+# Extract symbols from watchlist in question
+params$symbols <- 
+  watchlists$instrument.symbol[watchlists$name == params$watchlist]
+
+# Get instruments
+py$input <- r_to_py(params)
+
+source_python(here::here("./py/get_instruments.py"))
+
+# Get OHLCV data
+source_python(here::here("./py/get_ohlc.py"))
+
+# Get last row of each symbol
+last_row <- 
+  ohlc %>% 
+  group_by(symbol) %>% 
+  slice_tail(n = 1L)
+
+df_tpc <- build_matrix(last_row, "tpc")
+
+df_tvc <- build_matrix(last_row, "tvc")
+
+last_observation <- max(ohlc$datetime)
+
+# Format a subttitle for all plots showing the date (if weekly or daily) and 
+# time (if intraday) along with the frequency.
+if (!(params$frequency %in% c("W1", "D1"))) {
+  subtitle <- glue(
+    "{format(last_observation, format = '%F %T %Z', tz = 'America/New_York')}", 
+    " ", 
+    "({params$frequency})"
+  )
+} else {
+  subtitle <- glue(
+    "{format(last_observation, format = '%F')} ({params$frequency})"
+  )
+}
+```
+
+```{r trs-matrix, eval = FALSE}
+df_tpc %>% 
+  ggplot(aes(x = symbol, y = symbol2, fill = tpc)) + 
+  geom_tile() + 
+  geom_text(aes(label = round(tpc, digits = 2))) + 
+  scale_fill_gradientn(
+    colors = c("darkred", "white", "darkgreen"), 
+    values = c(0, 0.5, 1)
+  ) + 
+  labs(
+    title = glue("Relative Strength - {params$watchlist}"), 
+    subtitle = subtitle,
+    caption = "Tim Trice (https://timtrice.substack.com/)",
+    x = "", 
+    y = ""
+  ) + 
+  theme_bw() + 
+  theme(
+    axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5), 
+    legend.position = "none"
+  )
+```
+
+```{r trs-line, eval = FALSE, fig.height = trs_line_fig_height}
+ohlc %>%
+  filter(symbol != params$market) %>%
+  group_by(symbol) %>% 
+  select(symbol, datetime, trs_f, trs_s) %>% 
+  slice_tail(n = 156L) %>%
+  pivot_longer(
+    cols = c(trs_f, trs_s),
+    names_to = "key",
+    values_to = "value"
+  ) %>%
+  ggplot(aes(x = datetime, y = value, group = key, color = key)) + 
+  geom_line() + 
+  geom_hline(yintercept = 0, color = "black") +
+  facet_grid(rows = vars(symbol), scales = "free") + 
+  scale_color_manual(
+    guide = "none", 
+    values = c("#0000FF", "#FF0000")
+  ) +
+  scale_x_datetime(expand = c(0, 0)) +
+  labs(
+    title = glue(
+      "True Relative Strength vs {params$market} - {input$watchlist}"
+    ), 
+    subtitle = subtitle, 
+    caption = "Tim Trice (https://timtrice.substack.com/)",
+    x = "Date", 
+    y = "True Relative Strength"
+  ) + 
+  theme_bw()
+```
+
+```{r intraday-trs-line, eval = FALSE, fig.height = trs_line_fig_height}
+trs_line <- 
+  ohlc %>%
+  filter(symbol != params$market) %>%
+  group_by(symbol) %>% 
+  select(symbol, datetime, trs_f, trs_s) %>%
+  mutate(
+    datetime = factor(format(datetime, format = "%m-%d %H:%M")) 
+  ) %>% 
+  slice_tail(n = 78 * 2) %>%
+  pivot_longer(
+    cols = c(trs_f, trs_s),
+    names_to = "key",
+    values_to = "value"
+  )
+  
+trs_line %>% 
+  ggplot(aes(x = datetime, y = value, group = key, color = key)) + 
+  geom_line() + 
+  geom_hline(yintercept = 0, color = "black") +
+  facet_grid(rows = vars(symbol), scales = "free") + 
+  scale_color_manual(
+    guide = "none", 
+    values = c("#0000FF", "#FF0000")
+  ) +
+  scale_x_discrete(
+    breaks = 0,
+    expand = c(0, 0)
+  ) +
+  labs(
+    title = glue(
+      "True Relative Strength vs {params$market} - {input$watchlist}"
+    ), 
+    subtitle = subtitle, 
+    caption = "Tim Trice (https://timtrice.substack.com/)",
+    # Timestamps are removed because I can't seem to get a grip on the gaps
+    x = "", 
+    y = "True Relative Strength"
+  ) + 
+  theme_bw() + 
+  theme(
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)
+  )
+```
+
+```{r trv-matrix, eval = FALSE}
+df_tvc %>%
+  ggplot(aes(x = symbol, y = symbol2, fill = tvc)) +
+  geom_tile() +
+  geom_text(aes(label = round(tvc, digits = 2))) +
+  scale_fill_gradientn(
+    colors = c("darkred", "white", "darkgreen"),
+    values = c(0, 0.5, 1)
+  ) +
+  labs(
+    title = glue("Relative Volume - {input$watchlist}"),
+    subtitle = subtitle,
+    caption = "Tim Trice (https://timtrice.substack.com/)",
+    x = "",
+    y = ""
+  ) +
+  theme_bw() +
+  theme(
+    axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5),
+    legend.position = "none"
+  )
+```
+
+```{r trv-line, eval = FALSE, fig.height = trs_line_fig_height}
+ohlc %>%
+  filter(symbol != params$market) %>%
+  group_by(symbol) %>% 
+  select(symbol, datetime, trv_f, trv_s) %>% 
+  slice_tail(n = 78L) %>%
+  pivot_longer(
+    cols = c(trv_f, trv_s),
+    names_to = "key",
+    values_to = "value"
+  ) %>%
+  ggplot(aes(x = datetime, y = value, group = key, color = key)) + 
+  geom_line() + 
+  geom_hline(yintercept = 0, color = "black") +
+  facet_grid(rows = vars(symbol), scales = "free") +
+  scale_color_manual(
+    guide = "none", 
+    values = c("#0000FF", "#FF0000")
+  ) +
+  scale_x_datetime(expand = c(0, 0)) +
+  labs(
+    title = glue(
+      "True Relative Volume vs {params$market} - {input$watchlist}"
+    ), 
+    subtitle = subtitle, 
+    caption = "Tim Trice (https://timtrice.substack.com/)",
+    x = "Date", 
+    y = "True Relative Volume"
+  ) + 
+  theme_bw()
+```
+
+```{r intraday-trv-line, eval = FALSE, fig.height = trs_line_fig_height}
+trv_line <- 
+  ohlc %>%
+  filter(symbol != params$market) %>%
+  group_by(symbol) %>% 
+  select(symbol, datetime, trv_f, trv_s) %>%
+  mutate(
+    datetime = factor(format(datetime, format = "%m-%d %H:%M")) 
+  ) %>% 
+  slice_tail(n = 78 * 3) %>%
+  pivot_longer(
+    cols = c(trv_f, trv_s),
+    names_to = "key",
+    values_to = "value"
+  )
+  
+trv_line %>% 
+  ggplot(aes(x = datetime, y = value, group = key, color = key)) + 
+  geom_line() + 
+  geom_hline(yintercept = 0, color = "black") +
+  facet_grid(rows = vars(symbol), scales = "free") + 
+  scale_color_manual(
+    guide = "none", 
+    values = c("#0000FF", "#FF0000")
+  ) +
+  scale_x_discrete(
+    breaks = 0,
+    expand = c(0, 0)
+  ) +
+  labs(
+    title = glue(
+      "True Relative Volume vs {params$market} - {input$watchlist}"
+    ), 
+    subtitle = subtitle, 
+    caption = "Tim Trice (https://timtrice.substack.com/)",
+    # Timestamps are removed because I can't seem to get a grip on the gaps
+    x = "", 
+    y = "True Relative Volume"
+  ) + 
+  theme_bw() + 
+  theme(
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)
+  )
+```
+
+```{r rs-v-rv, eval = FALSE}
+last_row %>% 
+  ggplot(aes(x = tpc, y = tvc, color = symbol, label = symbol)) + 
+  geom_point() +
+  geom_vline(xintercept = 0) + 
+  geom_hline(yintercept = 1) + 
+  geom_text_repel() + 
+  labs(
+    title = glue("Relative Strength vs Relative Volume - {input$watchlist}"),
+    subtitle = subtitle,
+    caption = "Tim Trice (https://timtrice.substack.com/)",
+    x = "Relative Strength",
+    y = "Relative Volume"
+  ) +
+  theme_bw() +
+  theme(
+    axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5),
+    legend.position = "none"
+  )
+```
+
+### D1 {.tabset}
+
+```{r d1-data}
+params$frequency <- "D1"
+trs_line_fig_height <- length(params$symbols) * 100
+<<data>>
+```
+
+#### True Relative Strength
+
+```{r d1-trs-matrix, fig.height = 6}
+<<trs-matrix>>
+```
+
+```{r d1-trs-line, fig.height = 10}
+<<trs-line>>
+```
+
+#### True Relative Volume
+
+```{r d1-trv-matrix, fig.height = 6}
+<<trv-matrix>>
+```
+
+```{r d1-trv-line, fig.height = 10}
+<<trv-line>>
+```
+
+#### RS v RV
+
+```{r d1-rs-v-rv, fig.height = 6}
+<<rs-v-rv>>
+```
+
+### M30 {.tabset}
+
+```{r m30-data, eval = FALSE}
+params$frequency <- "M30"
+<<data>>
+```
+
+#### True Relative Strength
+
+```{r m30-trs-matrix, fig.height = 6, eval = FALSE}
+<<trs-matrix>>
+```
+
+```{r m30-trs-line, fig.height = 10, eval = FALSE}
+<<intraday-trs-line>>
+```
+
+#### True Relative Volume
+
+```{r m30-trv-matrix, fig.height = 6, eval = FALSE}
+<<trv-matrix>>
+```
+
+```{r m30-trv-line, fig.height = 10, eval = FALSE}
+<<intraday-trv-line>>
+```
+
+#### RS v RV
+
+```{r m30-rs-v-rv, fig.height = 6, eval = FALSE}
+<<rs-v-rv>>
+```
+
+### M15 {.tabset}
+
+```{r m15-data, eval = FALSE}
+params$frequency <- "M15"
+<<data>>
+```
+
+#### True Relative Strength
+
+```{r m15-trs-matrix, fig.height = 6, eval = FALSE}
+<<trs-matrix>>
+```
+
+```{r m15-trs-line, fig.height = 10, eval = FALSE}
+<<intraday-trs-line>>
+```
+
+#### True Relative Volume
+
+```{r m15-trv-matrix, fig.height = 6, eval = FALSE}
+<<trv-matrix>>
+```
+
+```{r m15-trv-line, fig.height = 10, eval = FALSE}
+<<intraday-trv-line>>
+```
+
+#### RS v RV
+
+```{r m15-rs-v-rv, fig.height = 6, eval = FALSE}
+<<rs-v-rv>>
+```
+
+### M5 {.tabset}
+
+```{r m5-data}
+params$frequency <- "M5"
+<<data>>
+```
+
+#### True Relative Strength
+
+```{r m5-trs-matrix, fig.height = 6}
+<<trs-matrix>>
+```
+
+```{r m5-trs-line, fig.height = 10}
+<<intraday-trs-line>>
+```
+
+#### True Relative Volume
+
+```{r m5-trv-matrix, fig.height = 6}
+<<trv-matrix>>
+```
+
+```{r m5-trv-line, fig.height = 10}
+<<intraday-trv-line>>
+```
+
+#### RS v RV
+
+```{r m5-rs-v-rv, fig.height = 6}
+<<rs-v-rv>>
+```

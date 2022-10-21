@@ -1,0 +1,652 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Highstock Basic</title>
+  <meta name="description" content="SMA and Volume by Price">
+  <meta name="author" content="Tim Trice">
+
+  <script src="https://code.highcharts.com/stock/highstock.js"></script>
+  <script src="https://code.highcharts.com/stock/modules/data.js"></script>
+  <script src="https://code.highcharts.com/stock/modules/drag-panes.js"></script>
+  <script src="https://code.highcharts.com/stock/modules/exporting.js"></script>
+  <script src="https://code.highcharts.com/stock/indicators/indicators.js"></script>
+  <script src="https://code.highcharts.com/stock/indicators/vwap.js"></script>
+  <script src="https://code.highcharts.com/modules/accessibility.js"></script>
+  <script src="https://code.highcharts.com/modules/annotations-advanced.js"></script>
+
+</head>
+
+<body>
+  <!-- https://www.highcharts.com/demo/stock/sma-volume-by-price -->
+  <div id="container" style="width:100%; height: 1030px;"></div>
+
+  <script>
+Highcharts.getJSON("https://gist.githubusercontent.com/timtrice/73c95af2e18b0b1fdfb9a5d07c448bb0/raw/566a8e85e6797e102699b8face163f2e2a91c4d8/ohlc.json", function (data) {
+
+  // split the data set into ohlc and volume
+  var ohlc = [],
+    volume = [],
+    trs = [], 
+    trv = [], 
+    vsma = [], 
+    dataLength = data.length,
+    i = 0;
+
+  for (i; i < dataLength; i += 1) {
+    ohlc.push([
+      data[i][0], // the date
+      data[i][2], // open
+      data[i][3], // high
+      data[i][4], // low
+      data[i][5] // close
+    ]);
+
+    volume.push([
+      data[i][0], // the date
+      data[i][6] // the volume
+    ]);
+    
+    vsma.push([
+      data[i][0], // the date
+      data[i][12]
+    ]);
+    
+    trs.push([
+      data[i][0], 
+      data[i][11]
+    ]);
+    
+    trv.push([
+      data[i][0], 
+      data[i][14]
+    ]);
+    
+  }
+
+  // https://stackoverflow.com/questions/53907221/highcharts-js-question-is-it-possible-to-add-blank-space-from-the-left-and-righ
+  // Use nullSeries to expand the chart to the right a bit for labels and 
+  // what-not.
+  var nullSeries = [{
+    x: ohlc[ohlc.length - 1][0],
+    y: null
+  }]
+
+	for (var i = 0; i < 15; i++) {
+	  
+	  nullSeries.push({
+	    x: nullSeries[nullSeries.length - 1].x + 24 * 60 * 60 * 1000,
+	    y: null
+	  });
+	
+	}
+
+  Highcharts.setOptions({
+    lang: {
+      thousandsSep: ","
+    }
+  })
+  
+  // create the chart
+  Highcharts.stockChart("container", {
+    
+    chart: {
+      plotBorderColor: "#000000", 
+      plotBorderWidth: 1
+    }, 
+
+    rangeSelector: {
+      verticalAlign: "bottom",
+      selected: 5
+    },
+
+    title: {
+      text: "AAPL", 
+      align: "left"
+    },
+
+    subtitle: {
+      text: "Apple, Inc.", 
+      align: "left"
+    },
+    
+    caption: {
+      text: "2022-10-19 (D1)", 
+      align: "right"
+    }, 
+    
+    credits: {
+      text: "@timtrice", 
+      align: "right"
+    }, 
+    
+    yAxis: [{
+      // OHLC (Axis 0)
+      // endOnTick: false,
+      height: 500, 
+      labels: {
+        align: "left",
+        format: "${value}"
+      },
+      resize: {
+        enabled: true
+      },
+      // startOnTick: false, 
+      title: {
+        text: "OHLC"
+      }, 
+      top: 55
+    }, {
+      // TRS (Axis 1)
+      height: 100, 
+      labels: {
+        align: "left"
+      }, 
+      margin: 0, 
+      maxPadding: 0, 
+      // minorTickInterval: 0.25, 
+      offset: 0, 
+      plotLines: [{
+        value: 0.25, 
+        width: 1, 
+        color: "#00FF00"
+      }, {
+        value: 0, 
+        width: 2, 
+        color: "#000000"
+      }, {
+        value: -0.25, 
+        width: 1, 
+        color: "#FF0000"
+      }], 
+      resize: {
+        enabled: true
+      },
+      softMax: 0.25, 
+      softMin: -0.25, 
+      title: {
+        text: "TRS"
+      }, 
+      top: 550
+    }, {
+      // Volume (Axis 2)
+      height: 100, 
+      labels: {
+        align: "left"
+      },
+      maxPadding: 0,
+      offset: 0, 
+      resize: {
+        enabled: true
+      },
+      title: {
+        text: "Volume"
+      }, 
+      top: 650
+    }, {
+      // TRV (Axis 3)
+      height: 100, 
+      labels: {
+        align: "left"
+      }, 
+      margin: 0, 
+      // minPadding: 0, 
+      maxPadding: 0, 
+      offset: 0, 
+      plotLines: [{
+        value: 0.1, 
+        width: 1, 
+        color: "#00FF00"
+      }, {
+        value: 0, 
+        width: 2, 
+        color: "#000000"
+      }, {
+        value: -0.1, 
+        width: 1, 
+        color: "#FF0000"
+      }], 
+      resize: {
+        enabled: true
+      },
+      softMax: 0.25, 
+      softMin: -0.25, 
+      title: {
+        text: "TRV"
+      }, 
+      top: 750
+    }],
+
+    tooltip: {
+      shape: "square",
+      headerShape: "rect",
+      borderWidth: 0,
+      shadow: false,
+      positioner: function(width, height, point) {
+        var chart = this.chart,
+          position;
+
+        if (point.isHeader) {
+          position = {
+            x: Math.max(
+              // Left side limit
+              chart.plotLeft,
+              Math.min(
+              point.plotX + chart.plotLeft - width / 2,
+              // Right side limit
+              chart.chartWidth - width - chart.marginRight
+              )
+            ),
+            y: point.plotY
+          };
+        } else {
+          position = {
+            x: point.series.chart.plotLeft,
+            y: point.series.yAxis.top - chart.plotTop
+            };
+        }
+
+        return position;
+      }
+    }, 
+
+    series: [{
+      // OHLC
+      name: "AAPL",
+      color: "#000000", 
+      data: ohlc,
+      dataGrouping: {
+        enabled: false
+      }, 
+      id: "ohlc",
+      type: "candlestick", 
+      tooltip: {
+        valueDecimals: 2
+      }, 
+      upColor: "#FFFFFF"
+    }, {
+      data: nullSeries, 
+      showInLegend: false, 
+      dataGrouping: {
+        enabled: false
+      }
+    }, {
+      // OHLC EMA(9)
+      color: "#0000FF", 
+      dataGrouping: {
+        enabled: false
+      }, 
+      lineWidth: 1,
+      linkedTo: "ohlc",
+      zIndex: 1,
+      marker: {
+        enabled: false, 
+        radius: 0
+      }, 
+      params: {
+        period: 9
+      }, 
+      states: {
+        hover: {
+          enabled: false
+        }
+      }, 
+      tooltip: {
+        valueDecimals: 2
+      }, 
+      type: "ema",
+      yAxis: 0
+    }, {
+      // OHLC EMA(21)
+      color: "#FF0000", 
+      dataGrouping: {
+        enabled: false
+      }, 
+      lineWidth: 1,
+      linkedTo: "ohlc",
+      marker: {
+        enabled: false, 
+        radius: 0
+      }, 
+      params: {
+        period: 21
+      }, 
+      states: {
+        hover: {
+          enabled: false
+        }
+      }, 
+      tooltip: {
+        valueDecimals: 2
+      }, 
+      type: "ema",
+      yAxis: 0
+    }, {
+      // VWAP (10)
+      color: "#00FF00", 
+      dataGrouping: {
+        enabled: false
+      }, 
+      lineWidth: 1,
+      linkedTo: "ohlc", 
+      marker: {
+        enabled: false, 
+        radius: 0
+      },
+      params: {
+        period: 10
+      }, 
+      states: {
+        hover: {
+          enabled: false
+        }
+      }, 
+      tooltip: {
+        valueDecimals: 2
+      }, 
+      type: "vwap", 
+      yAxis: 0, 
+    }, {
+      // TRS
+      data: trs, 
+      dataGrouping: {
+        enabled: false
+      }, 
+      id: "trs", 
+      name: "TRS", 
+      type: "column", 
+      visible: false, 
+      yAxis: 1
+    }, {
+      // TRS EMA(9)
+      color: "#0000FF", 
+      dataGrouping: {
+        enabled: false
+      }, 
+      lineWidth: 1,
+      linkedTo: "trs",
+      marker: {
+        enabled: false, 
+        radius: 0
+      }, 
+      params: {
+        period: 9
+      }, 
+      states: {
+        hover: {
+          enabled: false
+        }
+      }, 
+      tooltip: {
+        valueDecimals: 2
+      }, 
+      type: "ema",
+      visible: true, 
+      yAxis: 1
+    }, {
+      // TRS EMA(21)
+      color: "#FF0000", 
+      dataGrouping: {
+        enabled: false
+      }, 
+      lineWidth: 1,
+      linkedTo: "trs",
+      marker: {
+        enabled: false, 
+        radius: 0
+      }, 
+      params: {
+        period: 21
+      }, 
+      states: {
+        hover: {
+          enabled: false
+        }
+      }, 
+      tooltip: {
+        valueDecimals: 2
+      }, 
+      type: "ema",
+      visible: true, 
+      yAxis: 1
+    }, {
+      // Volume
+      color: "#89CFF0", 
+      data: volume,
+      dataGrouping: {
+        enabled: false
+      }, 
+      id: "volume",
+      name: "Volume",
+      type: "column",
+      yAxis: 2
+    }, {
+      // VSMA (10)
+      color: "#FF0000", 
+      data: vsma, 
+      dataGrouping: {
+        enabled: false
+      }, 
+      id: "vsma", 
+      lineWidth: 1, 
+      marker: {
+        enabled: false, 
+        radius: 0
+      }, 
+      name: "VSMA", 
+      states: {
+        hover: {
+          enabled: false
+        }
+      }, 
+      tooltip: {
+        valueDecimals: 0
+      }, 
+      type: "line", 
+      yAxis: 2
+    }, {
+      // TRV
+      data: trv, 
+      dataGrouping: {
+        enabled: false
+      }, 
+      id: "trv", 
+      name: "TRV", 
+      type: "column", 
+      visible: false, 
+      yAxis: 3
+    }, {
+      // TRV EMA(9)
+      color: "#0000FF", 
+      dataGrouping: {
+        enabled: false
+      }, 
+      lineWidth: 1,
+      linkedTo: "trv",
+      marker: {
+        enabled: false, 
+        radius: 0
+      }, 
+      params: {
+        period: 9
+      }, 
+      states: {
+        hover: {
+          enabled: false
+        }
+      }, 
+      tooltip: {
+        valueDecimals: 2
+      }, 
+      type: "ema",
+      visible: true, 
+      yAxis: 3, 
+      zIndex: 1
+    }, {
+      // TRV EMA(21)
+      color: "#FF0000", 
+      dataGrouping: {
+        enabled: false
+      }, 
+      lineWidth: 1,
+      linkedTo: "trv",
+      marker: {
+        enabled: false, 
+        radius: 0
+      }, 
+      params: {
+        period: 21
+      }, 
+      states: {
+        hover: {
+          enabled: false
+        }
+      }, 
+      tooltip: {
+        valueDecimals: 2
+      }, 
+      type: "ema",
+      visible: true, 
+      yAxis: 3, 
+      zIndex: 1
+    }], 
+    
+    annotations: [{
+      type: "shapes", 
+      fill: "rgba(255, 0, 0, 0.5)", 
+      width: 200, 
+      height: 200, 
+      x: new Date("2022-01-03"), 
+      y: 182.88
+    }, {
+      // ATH
+      type: "infinityLine", 
+      typeOptions: {
+        type: "ray", 
+        points: [{
+          x: new Date("2022-01-03"), 
+          y: 182.88
+        }, {
+          x: new Date("2022-01-04"), 
+          y: 182.88
+        }], 
+        xAxis: 0, 
+        yAxis: 0
+      }, 
+      shapeOptions: {
+        stroke: "#FF0000"
+      }
+    }, {
+      // 52wk Low
+      type: "infinityLine", 
+      typeOptions: {
+        type: "ray", 
+        points: [{
+          x: new Date("2022-06-16"), 
+          y: 129.04
+        }, {
+          x: new Date("2022-06-17"), 
+          y: 129.04
+        }], 
+        xAxis: 0, 
+        yAxis: 0,
+      }, 
+      shapeOptions: {
+        stroke: "#00FF00"
+      }
+    }, {
+      // Primary Trendline
+      type: "infinityLine", 
+      typeOptions: {
+        type: "ray", 
+        points: [{
+          x: new Date("2019-01-03"), 
+          y: 35.5
+        }, {
+          x: new Date("2020-03-23"), 
+          y: 53.15
+        }], 
+        xAxis: 0, 
+        yAxis: 0,
+      }, 
+      shapeOptions: {
+        stroke: "#0000FF"
+      }
+    }, {
+      // Secondary Trendline
+      type: "infinityLine", 
+      typeOptions: {
+        type: "ray", 
+        points: [{
+          x: new Date("2022-01-04"), 
+          y: 182.94
+        }, {
+          x: new Date("2022-03-30"), 
+          y: 179.61
+        }], 
+        xAxis: 0, 
+        yAxis: 0,
+      }, 
+      shapeOptions: {
+        // dashStyle: "DashDot", 
+        stroke: "#0000FF"
+      }
+    }, {
+      // Tertiary Trendline
+      type: "infinityLine", 
+      typeOptions: {
+        type: "ray", 
+        points: [{
+          x: new Date("2022-06-16"), 
+          y: 129.04
+        }, {
+          x: new Date("2022-10-13"), 
+          y: 134.37
+        }], 
+        xAxis: 0, 
+        yAxis: 0,
+      }, 
+      shapeOptions: {
+        // dashStyle: "DashDot", 
+        stroke: "#0000FF"
+      }
+    }, {
+      labelOptions: {
+        align: "left", 
+        backgroundColor: "#FFFFFF",
+        shape: "rect", 
+        verticalAlign: "middle",
+        x: 0, 
+        y: 0
+      },
+      labels: [{
+        // align: "right", 
+        point: {
+          yAxis: 0, 
+          xAxis: 0, 
+          x: nullSeries[nullSeries.length - 1].x, 
+          y: 182.88
+        }, 
+        text: "ATH"
+      }, {
+        // align: "left", 
+        point: {
+          yAxis: 0, 
+          xAxis: 0, 
+          x: nullSeries[nullSeries.length - 1].x, 
+          y: 129.04
+        }, 
+        text: "52wk Low"
+      }]
+    }]
+
+
+  });
+});
+
+  </script>
+</body>
+</html>

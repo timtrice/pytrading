@@ -1,3 +1,29 @@
+source(here::here("./R/funcs_highchart.R"))
+
+build_matrix <- function(.data, .col = c("tpc", "tvc")) {
+  
+  symbols <- .data$symbol
+  
+  mat <- lapply(.data[[.col]], FUN = function(.x, .y) {.x - .y}, .data[[.col]])
+  
+  mat <- do.call(rbind.data.frame, mat)
+  
+  names(mat) <- symbols
+  
+  mat <- add_column(mat, symbol = symbols)
+  
+  mat <- 
+    pivot_longer(
+      mat, 
+      cols = -symbol, 
+      names_to = "symbol2", 
+      values_to = .col
+    )
+  
+  return (mat)
+  
+}
+
 #' @title compare_symbols
 #' @description compare symbols either via `tpc`
 symbols_tpc <- function(ohlc) {
