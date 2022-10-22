@@ -1,5 +1,141 @@
-create_full_highchart <- function(input) {
+build_hc_infinityLine <- function(x) {
+  list(
+    type = x$type, 
+    # controlPointOptions = NA,
+    labelOptions = list(
+      accessibility = list(
+        description = x$labelOptions.accessibility.description
+      ),
+      align = x$labelOptions.align,
+      allowOverlap = x$labelOptions.allowOverlap,
+      backgroundColor = x$labelOptions.backgroundColor,
+      borderColor = x$labelOptions.borderColor,
+      borderRadius = x$labelOptions.borderRadius,
+      borderWidth = x$labelOptions.borderWidth,
+      className = x$labelOptions.className, 
+      crop = x$labelOptions.crop,
+      distance = x$labelOptions.distance,
+      format = x$labelOptions.format,
+      formatter = x$labelOptions.format,
+      includeInDataExport = x$labelOptions.includeInDataExport,
+      overflow = x$labelOptions.overflow,
+      padding = x$labelOptions.padding,
+      shadow = x$labelOptions.shadow,
+      shape = x$labelOptions.shape,
+      style = x$labelOptions.style,
+      text = x$labelOptions.text,
+      useHTML = x$labelOptions.useHTML,
+      verticalAlign = x$labelOptions.verticalAlign,
+      x = x$labelOptions.x,
+      y = x$labelOptions.y
+    ),
+    shapeOptions = list(
+      dashStyle = x$shapeOptions.dashStyle, 
+      fill = x$shapeOptions.fill, 
+      height = x$shapeOptions.height, 
+      r = x$shapeOptions.r, 
+      ry = x$shapeOptions.ry, 
+      snap = x$shapeOptions.snap, 
+      src = x$shapeOptions.src, 
+      stroke = x$shapeOptions.stroke, 
+      strokeWidth = x$shapeOptions.strokeWidth, 
+      type = x$shapeOptions.type, 
+      width = x$shapeOptions.width, 
+      xAxis = x$shapeOptions.xAxis, 
+      yAxis = x$shapeOptions.ry
+    ), 
+    typeOptions = list(
+      type = "ray", # Though undocumented this is required!!!!!!!
+      line = list(
+        fill = x$typeOptions.line.fill
+      ), 
+      points = list(
+        list(
+          controlPoint = x$typeOptions.points.1.controlPoint, 
+          x = as.numeric(x$typeOptions.points.1.x) * 1000, 
+          y = x$typeOptions.points.1.y
+        ),
+        list(
+          controlPoint = x$typeOptions.points.2.controlPoint, 
+          x = as.numeric(x$typeOptions.points.2.x) * 1000, 
+          y = x$typeOptions.points.2.y
+        )
+      ),
+      xAxis = x$typeOptions.xAxis,
+      yAxis = x$typeOptions.yAxis
+    )
+  )
+}
 
+build_hc_label_options <- function() {
+  list(
+    accessibility = list(
+      description = NA
+    ),
+    align = "center",
+    allowOverlap = FALSE,
+    backgroundColor = "rgba(0, 0, 0, 1)",
+    borderColor = "#000000",
+    borderRadius = 3,
+    borderWidth = 1,
+    className = "highcharts-no-tooltip",
+    crop = FALSE,
+    distance = NA,
+    format = NA,
+    formatter = NA,
+    includeInDataExport = FALSE,
+    overflow = "justify",
+    padding = 5,
+    shadow = FALSE,
+    shape = "callout",
+    # style = NA, # Do not uncomment this. Though this is a valid option it breaks even JS HC.
+    text = NA,
+    useHTML = FALSE,
+    verticalAlign = "middle",
+    x = 0,
+    y = 0
+  )
+}
+
+build_hc_labels <- function(x) {
+  list(
+    accessibility = list(
+      description = x$accessibility.description
+    ), 
+    align = x$align, 
+    allowOverlap = x$allowOverlap, 
+    backgroundColor = x$backgroundColor,
+    borderColor = x$borderColor,
+    borderRadius = x$borderRadius, 
+    borderWidth = x$borderWidth, 
+    className = x$className, 
+    crop = x$crop, 
+    distance = x$distance, 
+    format = x$format, 
+    formatter = x$formatter, 
+    includeInDataExport = x$includeInDataExport, 
+    overflow = x$overflow, 
+    padding = x$padding, 
+    point = list(
+      x = as.numeric(x$point.x) * 1000,
+      xAxis = x$point.xAxis, 
+      y = x$point.y, 
+      yAxis = x$point.yAxis
+    ), 
+    shadow = x$shadow, 
+    shape = x$shape,
+    # style = x$style,
+    text = x$text, 
+    useHTML = x$useHTML, 
+    verticalAlign = x$verticalAlign, 
+    x = x$x, 
+    y = x$y
+  )
+
+}
+
+create_full_highchart <- function(input) {
+  
   theme <- hc_theme_elementary()
   
   # Set parameters for python scripts
@@ -96,11 +232,11 @@ tt_hc_add_market <- function(hc, ohlc_market, y_axis) {
       lineWidth = 1, 
       clip = FALSE, 
       dataGrouping = list(enabled = FALSE))
-    
+  
 }
 
 tt_hc_add_symbol <- function(hc, ohlc_symbol, y_axis) {
-
+  
   hc <- 
     hc %>% 
     hc_add_yAxis(
@@ -158,7 +294,7 @@ tt_hc_add_trs <- function(hc, ohlc_symbol, y_axis) {
       color = "red", 
       lineWidth = 1, 
       dataGrouping = list(enabled = FALSE))
-
+  
 }
 
 tt_hc_add_trv <- function(hc, ohlc_symbol, y_axis) {
@@ -212,7 +348,7 @@ tt_hc_add_volume <- function(hc, ohlc_symbol, y_axis) {
       lineWidth = 1L, 
       dataGrouping = 
         list(enabled = FALSE))
-
+  
 }
 
 tt_hc_caption <- function(hc, last_observation) {

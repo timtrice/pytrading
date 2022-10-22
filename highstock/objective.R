@@ -1,7 +1,11 @@
+library(dplyr)
 library(glue)
 library(highcharter)
+library(purrr)
 library(quantmod)
+library(readr)
 library(reticulate)
+library(stringr)
 
 input <- list(
   "symbols" = "AAPL", 
@@ -18,6 +22,9 @@ input <- list(
   "trv_fast_n" = 9L, 
   "trv_slow_n" = 21L
 )
+
+source(here::here("./R/functions.R"))
+source(here::here("./R/funcs_highchart.R"))
 
 # Extend chart to right by how much?
 expand_right <- 20L
@@ -42,15 +49,16 @@ ohlc <- xts::xts(
   tz = "America/New_York"
 )
 
-ohlc <- ohlc["2017-10-20/"]
+ohlc <- tail(ohlc, n = 1250L)
 
 # Create null series to pad right side of chart
 null_series <- xts(x = 1:expand_right, order.by = Sys.Date() + 1:expand_right)
 null_series[,1] <- NA_integer_
 
 options(highcharter.lang = list(thousandsSep = ","))
+options(highcharter.global = list(useUTC = FALSE, timezoneOffset = 1))
 
-highchart(type = "stock") %>% 
+hc <- highchart(type = "stock") %>% 
   hc_title(text = instruments$symbol, align = "left") %>% 
   hc_subtitle(
     text = glue("{instruments$description} - {instruments$exchange} ({input$frequency})"), 
@@ -346,188 +354,123 @@ highchart(type = "stock") %>%
     type = "line",
     yAxis = 3
   ) %>% 
-  hc_annotations(
-    hc, 
-    list(
-      type = "infinityLine", 
-      shapeOptions = list(
-        dashStyle = "Solid", 
-        stroke = "#FF0000", 
-        strokeWidth = 1
-      ), 
-      typeOptions = list(
-        type = "ray",
-        points = list(
-          list(
-            x = as.integer(format(as.Date("2022-01-04"), format = "%s")) * 1000,
-            y = 182.94
-          ),
-          list(
-            x = as.integer(format(Sys.Date(), format = "%s")) * 1000,
-            y = 182.88
-          )
-        ),
-        xAxis = 0,
-        yAxis = 0
-      )
-    ), 
-    list(
-      type = "infinityLine", 
-      shapeOptions = list(
-        dashStyle = "Solid", 
-        stroke = "#00FF00", 
-        strokeWidth = 1
-      ), 
-      typeOptions = list(
-        type = "ray",
-        points = list(
-          list(
-            x = as.integer(format(as.Date("2022-06-16"), format = "%s")) * 1000,
-            y = 129.04
-          ),
-          list(
-            x = as.integer(format(Sys.Date(), format = "%s")) * 1000,
-            y = 129.04
-          )
-        ),
-        xAxis = 0,
-        yAxis = 0
-      )
-    ), 
-    list(
-      type = "infinityLine", 
-      shapeOptions = list(
-        dashStyle = "Solid", 
-        stroke = "#0000FF", 
-        strokeWidth = 1
-      ), 
-      typeOptions = list(
-        type = "ray",
-        points = list(
-          list(
-            x = as.integer(format(as.Date("2019-01-03"), format = "%s")) * 1000,
-            y = 35.5
-          ),
-          list(
-            x = as.integer(format(as.Date("2020-03-23"), format = "%s")) * 1000,
-            y = 53.15
-          )
-        ),
-        xAxis = 0,
-        yAxis = 0
-      )
-    ), 
-    list(
-      type = "infinityLine", 
-      shapeOptions = list(
-        dashStyle = "Solid", 
-        stroke = "#0000FF", 
-        strokeWidth = 1
-      ), 
-      typeOptions = list(
-        type = "ray",
-        points = list(
-          list(
-            x = as.integer(format(as.Date("2022-01-04"), format = "%s")) * 1000,
-            y = 182.94
-          ),
-          list(
-            x = as.integer(format(as.Date("2022-03-30"), format = "%s")) * 1000,
-            y = 179.61
-          )
-        ),
-        xAxis = 0,
-        yAxis = 0
-      )
-    ), 
-    list(
-      type = "infinityLine", 
-      shapeOptions = list(
-        dashStyle = "Solid", 
-        stroke = "#0000FF", 
-        strokeWidth = 1
-      ), 
-      typeOptions = list(
-        type = "ray",
-        points = list(
-          list(
-            x = as.integer(format(as.Date("2022-06-16"), format = "%s")) * 1000,
-            y = 129.04
-          ),
-          list(
-            x = as.integer(format(as.Date("2022-10-13"), format = "%s")) * 1000,
-            y = 134.37
-          )
-        ),
-        xAxis = 0,
-        yAxis = 0
-      )
-    ), 
-    list(
-      type = "infinityLine", 
-      shapeOptions = list(
-        dashStyle = "Solid", 
-        stroke = "#00FF00", 
-        strokeWidth = 1
-      ), 
-      typeOptions = list(
-        type = "ray",
-        points = list(
-          list(
-            x = as.integer(format(as.Date("2022-09-30"), format = "%s")) * 1000,
-            y = 138.21
-          ),
-          list(
-            x = as.integer(format(Sys.Date(), format = "%s")) * 1000,
-            y = 138.21
-          )
-        ),
-        xAxis = 0,
-        yAxis = 0
-      )
-    ), 
-    list(
-      # labelOptions = list(
-      #   # align = "left",
-      #   backgroundColor = "#FFFFFF",
-      #   borderColor = "#000000", 
-      #   shape = "callout",
-      #   # verticalAlign = "middle",
-      #   x = 0
-      #   # y = 0
-      # ),
-      labels = list(
-        list(
-          align = "center", 
-          backgroundColor = "#FFFFFF",
-          borderColor = "#000000",
-          distance = 10, 
-          point = list(
-            yAxis = 0, 
-            xAxis = 0, 
-            x = as.integer(format(as.Date("2022-01-04"), format = "%s")) * 1000, 
-            y = 182.88
-          ), 
-          shape = "callout",
-          text = "ATH", 
-          verticalAlign = "top"
-        ),
-        list(
-          align = "center", 
-          backgroundColor = "#FFFFFF",
-          borderColor = "#000000",
-          point = list(
-            yAxis = 0, 
-            xAxis = 0, 
-            x = as.integer(format(as.Date("2022-06-16"), format = "%s")) * 1000, 
-            y = 129.04
-          ), 
-          shape = "callout",
-          text = "52wk Low", 
-          verticalAlign = "top", 
-          y = 10
-        )
-      )
-    )
-  ) %>% 
   hc_add_dependency(name = "modules/annotations-advanced.js")
+
+annotations <- readr::read_csv(
+  file = here::here("./data/annotations.csv"), 
+  col_types = cols(
+    symbol = col_character(),
+    visibility = col_logical(),
+    type = col_character(),
+    labelOptions.accessibility.description = col_logical(),
+    labelOptions.align = col_character(),
+    labelOptions.allowOverlap = col_logical(),
+    labelOptions.backgroundColor = col_character(),
+    labelOptions.borderColor = col_character(),
+    labelOptions.borderRadius = col_double(),
+    labelOptions.borderWidth = col_double(),
+    labelOptions.className = col_character(),
+    labelOptions.crop = col_logical(),
+    labelOptions.distance = col_logical(),
+    labelOptions.format = col_logical(),
+    labelOptions.formatter = col_logical(),
+    labelOptions.includeInDataExport = col_logical(),
+    labelOptions.overflow = col_character(),
+    labelOptions.padding = col_double(),
+    labelOptions.shadow = col_logical(),
+    labelOptions.shape = col_character(),
+    labelOptions.style = col_logical(),
+    labelOptions.text = col_logical(),
+    labelOptions.useHTML = col_logical(),
+    labelOptions.verticalAlign = col_character(),
+    labelOptions.x = col_double(),
+    labelOptions.y = col_double(),
+    shapeOptions.dashStyle = col_character(),
+    shapeOptions.fill = col_character(),
+    shapeOptions.height = col_logical(),
+    shapeOptions.r = col_double(),
+    shapeOptions.ry = col_logical(),
+    shapeOptions.snap = col_double(),
+    shapeOptions.src = col_logical(),
+    shapeOptions.stroke = col_character(),
+    shapeOptions.strokeWidth = col_double(),
+    shapeOptions.type = col_character(),
+    shapeOptions.width = col_logical(),
+    shapeOptions.xAxis = col_logical(),
+    shapeOptions.yAxis = col_logical(),
+    typeOptions.type = col_character(),
+    typeOptions.line.fill = col_character(),
+    typeOptions.points.1.controlPoint = col_logical(),
+    typeOptions.points.1.x = col_datetime(format = "%Y-%m-%d %H:%M"),
+    typeOptions.points.1.y = col_double(),
+    typeOptions.points.2.controlPoint = col_logical(),
+    typeOptions.points.2.x = col_datetime(format = "%Y-%m-%d %H:%M"),
+    typeOptions.points.2.y = col_double(),
+    typeOptions.xAxis = col_double(),
+    typeOptions.yAxis = col_double()
+  )
+)
+
+annotations <- dplyr::filter(
+  annotations, 
+  symbol == "AAPL", 
+  type == "infinityLine"
+)
+
+infinity_lines <- purrr::map(.x = 1:nrow(annotations), 
+                             .f = ~ build_hc_infinityLine(annotations[.x,]))
+
+label_options <- build_hc_label_options()
+
+labels <- read_csv(
+  file = here::here("./data/labels.csv"), 
+  col_types = cols(
+    symbol = col_character(),
+    visibility = col_logical(),
+    accessibility.description = col_character(),
+    align = col_character(),
+    allowOverlap = col_logical(),
+    backgroundColor = col_character(),
+    borderColor = col_character(),
+    borderRadius = col_double(),
+    borderWidth = col_double(),
+    className = col_character(),
+    crop = col_logical(),
+    distance = col_double(),
+    format = col_logical(),
+    formatter = col_logical(),
+    includeInDataExport = col_logical(),
+    overflow = col_character(),
+    padding = col_double(),
+    point.x = col_datetime(format = "%Y-%m-%d %H:%M"),
+    point.xAxis = col_double(),
+    point.y = col_double(),
+    point.yAxis = col_double(),
+    shadow = col_logical(),
+    shape = col_character(),
+    text = col_character(),
+    useHTML = col_logical(),
+    verticalAlign = col_character(),
+    x = col_double(),
+    y = col_double()
+  )
+)
+
+labels <- mutate(labels, point.x = lubridate::force_tz(point.x, tzone = "America/Chicago"))
+
+labels <- filter(
+  labels, 
+  symbol == input$symbols, 
+  str_detect(visibility, input$frequency) | is.na(visibility)
+)
+
+labels <- map(.x = 1:nrow(labels), 
+              .f = ~ build_hc_labels(labels[.x,]))
+
+hc %>% 
+  hc_add_annotations(infinity_lines) %>% 
+  hc_add_annotation(
+    # labelOptions = label_options,
+    labels = labels
+  ) %>% 
+  hc_exporting(enabled = TRUE)

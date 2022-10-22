@@ -100,7 +100,7 @@ Highcharts.getJSON("https://gist.githubusercontent.com/timtrice/73c95af2e18b0b1f
 
     rangeSelector: {
       verticalAlign: "bottom",
-      selected: 5
+      selected: 4
     },
 
     title: {
@@ -515,17 +515,55 @@ Highcharts.getJSON("https://gist.githubusercontent.com/timtrice/73c95af2e18b0b1f
     }], 
     
     annotations: [{
-      type: "shapes", 
-      fill: "rgba(255, 0, 0, 0.5)", 
-      width: 200, 
-      height: 200, 
-      x: new Date("2022-01-03"), 
-      y: 182.88
-    }, {
       // ATH
       type: "infinityLine", 
+      labelOptions: {
+        accessibility: {
+          description: "All Time High"
+        },
+        align: "left", 
+        allowOverlap: false, 
+        backgroundColor: "rgba(255, 0, 0, 0.5)", 
+        borderColor: "#000000", 
+        borderRadius: 3, 
+        borderWidth: 1, 
+//        className: "highcharts-no-tooltip", 
+        crop: false, 
+        distance: null, 
+        format: null, 
+        formatter: function () { return defined(this.y) ? this.y : 'Annotation label'; }, 
+        includeInDataExport: true, 
+        overflow: "justify", 
+        padding: 5, 
+        shadow: false, 
+        shape: "callout", 
+        style: null, 
+        text: "All Time High", 
+        useHTML: false, 
+        verticalAlign: "bottom", 
+        x: 0, 
+        y: -16
+      }, 
+      shapeOptions: {
+        dashStyle: null, 
+        fill: "rgba(0, 0, 0, 1)", 
+        height: null, 
+        r: 0, 
+        ry: null, 
+        snap: 2, 
+        src: null, 
+        stroke: "#FF0000", 
+        strokeWidth: 1, 
+        type: "rect", 
+        width: null, 
+        xAxis: null, 
+        yAxis: null
+      }, 
       typeOptions: {
         type: "ray", 
+        line: {
+          fill: "none"
+        },
         points: [{
           x: new Date("2022-01-03"), 
           y: 182.88
@@ -535,9 +573,6 @@ Highcharts.getJSON("https://gist.githubusercontent.com/timtrice/73c95af2e18b0b1f
         }], 
         xAxis: 0, 
         yAxis: 0
-      }, 
-      shapeOptions: {
-        stroke: "#FF0000"
       }
     }, {
       // 52wk Low
@@ -614,32 +649,78 @@ Highcharts.getJSON("https://gist.githubusercontent.com/timtrice/73c95af2e18b0b1f
         stroke: "#0000FF"
       }
     }, {
-      labelOptions: {
-        align: "left", 
-        backgroundColor: "#FFFFFF",
-        shape: "rect", 
-        verticalAlign: "middle",
-        x: 0, 
-        y: 0
-      },
+//      labelOptions: {
+//        align: "left", 
+//        backgroundColor: "#FFFFFF",
+//        shape: "rect", 
+//        verticalAlign: "middle",
+//        x: 0, 
+//        y: 0
+//      },
       labels: [{
-        // align: "right", 
+        accessibility: {
+          description: "ATH"
+        }, 
+        align: "center", 
+        allowOverlap: false, 
+        backgroundColor: "rgba(0, 0, 0, 0.5)", 
+        borderColor: "#000000", 
+        borderRadius: 3, 
+        borderWidth: 1, 
+        className: "highcharts-no-tooltip", 
+        crop: false, 
+        distance: 0, 
+        format: undefined, 
+        formatter: function () { return defined(this.y) ? this.y : 'Annotation label'; }, 
+        includeInDataExport: true,
+        overflow: "justify", 
+        padding: 5, 
         point: {
           yAxis: 0, 
           xAxis: 0, 
-          x: nullSeries[nullSeries.length - 1].x, 
+          x: new Date("2022-01-04"), 
           y: 182.88
         }, 
-        text: "ATH"
+        shadow: false, 
+        shape: "callout", 
+//        style: undefined, 
+        text: "ATH", 
+        useHTML: false, 
+        verticalAlign: "bottom", 
+        x: 0, 
+        y: -16
       }, {
-        // align: "left", 
+        accessibility: {
+          description: "ATH"
+        }, 
+        align: "center", 
+        allowOverlap: false, 
+        backgroundColor: "rgba(0, 0, 0, 0.5)", 
+        borderColor: "#000000", 
+        borderRadius: 3, 
+        borderWidth: 1, 
+        className: "highcharts-no-tooltip", 
+        crop: false, 
+        distance: 0, 
+        format: undefined, 
+        formatter: function () { return defined(this.y) ? this.y : 'Annotation label'; }, 
+        includeInDataExport: true,
+        overflow: "justify", 
+        padding: 5, 
         point: {
           yAxis: 0, 
           xAxis: 0, 
-          x: nullSeries[nullSeries.length - 1].x, 
+          x: new Date("2022-06-16"), 
           y: 129.04
         }, 
-        text: "52wk Low"
+        shadow: false, 
+        shape: "callout", 
+//        style: undefined, 
+        text: "52wk Low", 
+        useHTML: false, 
+        verticalAlign: "top", 
+        x: 0, 
+        y: 16
       }]
     }]
 

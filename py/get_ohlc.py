@@ -9,21 +9,21 @@ import pandas as pd
 import sys
 import tda
 
-params = {
-  "symbols": "AAPL",
-  "market": "SPY",
-  "start_datetime": "1970-01-01",
-  "end_datetime": datetime.datetime.today(),
-  "frequency": "D1",
-  "atr_n": 10,
-  "vsma_n": 10, 
+# params = {
+#   "symbols": "AAPL",
+#   "market": "SPY",
+#   "start_datetime": "1970-01-01",
+#   "end_datetime": datetime.datetime.today(),
+#   "frequency": "D1",
+#   "atr_n": 10,
+#   "vsma_n": 10, 
   # "ema_fast_n": 9,
   # "ema_slow_n": 21,
   # "trs_fast_n": 9,
   # "trs_slow_n": 21,
   # "trv_fast_n": 9,
   # "trv_slow_n": 21
-}
+# }
 
 load_dotenv()
 
