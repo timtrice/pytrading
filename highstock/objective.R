@@ -24,7 +24,6 @@ input <- list(
 )
 
 source(here::here("./R/functions.R"))
-source(here::here("./R/funcs_highchart.R"))
 
 # Extend chart to right by how much?
 expand_right <- 20L
