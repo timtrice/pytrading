@@ -24,20 +24,20 @@ knitr::opts_chunk$set(
 
 ```{r settings}
 params <- list(
-  "watchlist" = "ETFs", 
+  "watchlist" = "XLF", 
   "symbols" = NA_character_, 
   "market" = "SPY", 
   "frequency" = "D1",
-  start_datetime = Sys.Date() - lubridate::years(1),
-  end_datetime = Sys.Date(),
-  atr_n = 10L, 
-  vsma_n = 10L, 
-  ema_fast_n = 9L, 
-  ema_slow_n = 21L,
-  trs_fast_n = 9L, 
-  trs_slow_n = 21L,
-  trv_fast_n = 9L, 
-  trv_slow_n = 21L
+  "start_datetime" = Sys.Date() - lubridate::years(1),
+  "end_datetime" = Sys.Date(),
+  "atr_n" = 10L, 
+  "vsma_n" = 10L, 
+  "ema_fast_n" = 9L, 
+  "ema_slow_n" = 21L,
+  "trs_fast_n" = 9L, 
+  "trs_slow_n" = 21L,
+  "trv_fast_n" = 9L, 
+  "trv_slow_n" = 21L
 )
 
 trs_line_fig_height <- 100L
@@ -359,67 +359,67 @@ trs_line_fig_height <- length(params$symbols) * 100
 
 ### M30 {.tabset}
 
-```{r m30-data, eval = FALSE}
+```{r m30-data}
 params$frequency <- "M30"
 <<data>>
 ```
 
 #### True Relative Strength
 
-```{r m30-trs-matrix, fig.height = 6, eval = FALSE}
+```{r m30-trs-matrix, fig.height = 6}
 <<trs-matrix>>
 ```
 
-```{r m30-trs-line, fig.height = 10, eval = FALSE}
+```{r m30-trs-line, fig.height = 10}
 <<intraday-trs-line>>
 ```
 
 #### True Relative Volume
 
-```{r m30-trv-matrix, fig.height = 6, eval = FALSE}
+```{r m30-trv-matrix, fig.height = 6}
 <<trv-matrix>>
 ```
 
-```{r m30-trv-line, fig.height = 10, eval = FALSE}
+```{r m30-trv-line, fig.height = 10}
 <<intraday-trv-line>>
 ```
 
 #### RS v RV
 
-```{r m30-rs-v-rv, fig.height = 6, eval = FALSE}
+```{r m30-rs-v-rv, fig.height = 6}
 <<rs-v-rv>>
 ```
 
 ### M15 {.tabset}
 
-```{r m15-data, eval = FALSE}
+```{r m15-data}
 params$frequency <- "M15"
 <<data>>
 ```
 
 #### True Relative Strength
 
-```{r m15-trs-matrix, fig.height = 6, eval = FALSE}
+```{r m15-trs-matrix, fig.height = 6}
 <<trs-matrix>>
 ```
 
-```{r m15-trs-line, fig.height = 10, eval = FALSE}
+```{r m15-trs-line, fig.height = 10}
 <<intraday-trs-line>>
 ```
 
 #### True Relative Volume
 
-```{r m15-trv-matrix, fig.height = 6, eval = FALSE}
+```{r m15-trv-matrix, fig.height = 6}
 <<trv-matrix>>
 ```
 
-```{r m15-trv-line, fig.height = 10, eval = FALSE}
+```{r m15-trv-line, fig.height = 10}
 <<intraday-trv-line>>
 ```
 
 #### RS v RV
 
-```{r m15-rs-v-rv, fig.height = 6, eval = FALSE}
+```{r m15-rs-v-rv, fig.height = 6}
 <<rs-v-rv>>
 ```
 
