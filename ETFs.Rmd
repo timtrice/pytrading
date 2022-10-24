@@ -24,7 +24,7 @@ knitr::opts_chunk$set(
 
 ```{r settings}
 params <- list(
-  "watchlist" = "XLE", 
+  "watchlist" = "ETFs", 
   "symbols" = NA_character_, 
   "market" = "SPY", 
   "frequency" = "D1",
@@ -68,7 +68,7 @@ params$symbols <-
   watchlists$instrument.symbol[watchlists$name == params$watchlist]
 
 # Get instruments
-py$input <- r_to_py(params)
+py$args <- r_to_py(params)
 
 source_python(here::here("./py/get_instruments.py"))
 
@@ -147,7 +147,7 @@ ohlc %>%
   scale_x_datetime(expand = c(0, 0)) +
   labs(
     title = glue(
-      "True Relative Strength vs {params$market} - {input$watchlist}"
+      "True Relative Strength vs {params$market} - {params$watchlist}"
     ), 
     subtitle = subtitle, 
     caption = "Tim Trice (https://timtrice.substack.com/)",
@@ -188,7 +188,7 @@ trs_line %>%
   ) +
   labs(
     title = glue(
-      "True Relative Strength vs {params$market} - {input$watchlist}"
+      "True Relative Strength vs {params$market} - {params$watchlist}"
     ), 
     subtitle = subtitle, 
     caption = "Tim Trice (https://timtrice.substack.com/)",
@@ -212,7 +212,7 @@ df_tvc %>%
     values = c(0, 0.5, 1)
   ) +
   labs(
-    title = glue("Relative Volume - {input$watchlist}"),
+    title = glue("Relative Volume - {params$watchlist}"),
     subtitle = subtitle,
     caption = "Tim Trice (https://timtrice.substack.com/)",
     x = "",
@@ -247,7 +247,7 @@ ohlc %>%
   scale_x_datetime(expand = c(0, 0)) +
   labs(
     title = glue(
-      "True Relative Volume vs {params$market} - {input$watchlist}"
+      "True Relative Volume vs {params$market} - {params$watchlist}"
     ), 
     subtitle = subtitle, 
     caption = "Tim Trice (https://timtrice.substack.com/)",
@@ -288,7 +288,7 @@ trv_line %>%
   ) +
   labs(
     title = glue(
-      "True Relative Volume vs {params$market} - {input$watchlist}"
+      "True Relative Volume vs {params$market} - {params$watchlist}"
     ), 
     subtitle = subtitle, 
     caption = "Tim Trice (https://timtrice.substack.com/)",
@@ -310,7 +310,7 @@ last_row %>%
   geom_hline(yintercept = 1) + 
   geom_text_repel() + 
   labs(
-    title = glue("Relative Strength vs Relative Volume - {input$watchlist}"),
+    title = glue("Relative Strength vs Relative Volume - {params$watchlist}"),
     subtitle = subtitle,
     caption = "Tim Trice (https://timtrice.substack.com/)",
     x = "Relative Strength",

@@ -8,7 +8,7 @@ import pandas as pd
 import sys
 import tda
 
-# params = {
+# args = {
 #   "symbols": ["AAPL", "AMD", "NVDA"]
 # }
 
@@ -67,9 +67,9 @@ async def get_instruments(symbols: list):
 
 if __name__ == '__main__':
 
-  # Verify params["symbols"] is a list. If string, make it a list.
-  if not isinstance(params["symbols"], list):
-    params["symbols"] = params["symbols"].split()
+  # Verify args["symbols"] is a list. If string, make it a list.
+  if not isinstance(args["symbols"], list):
+    args["symbols"] = args["symbols"].split()
   
-  instruments = asyncio.run(get_instruments(params["symbols"]))
+  instruments = asyncio.run(get_instruments(args["symbols"]))
   
