@@ -351,34 +351,30 @@ tt_hc_add_volume <- function(hc, ohlc_symbol, y_axis) {
   
 }
 
-tt_hc_caption <- function(hc, last_observation) {
-  
-  # Format a subttitle for all plots showing the date (if weekly or daily) and 
-  # time (if intraday) along with the frequency.
-  if (!(input$frequency %in% c("W1", "D1"))) {
-    caption <- glue(
-      "{format(last_observation, format = '%F %T %Z', tz = 'America/New_York')}", 
-      " ", 
-      "({input$frequency})"
-    )
-  } else {
-    caption <- glue(
-      "{format(last_observation, format = '%F')} ({input$frequency})"
-    )
-  }
-  
-  hc_caption(hc, text = caption, align = "left")
+build_hc_caption <- function(hc, text = "Caption", align = "left") {
+  hc_caption(hc, text = text, align = align)
 }
 
-tt_hc_credits <- function(hc) {
+build_hc_credits <- function(hc, 
+                             text = "Credits", 
+                             style = list(
+                               color = "#000000",
+                               fontSize = 10
+                             ), 
+                             href = NA) {
   
   hc_credits(
     hc, 
     enabled = TRUE, 
-    text = "https://timtrice.substack.com/", 
-    href = "https://timtrice.substack.com/"
+    href = href, 
+    style = style, 
+    text = text
   )
   
+}
+
+build_hc_exporting <- function(hc) {
+  hc_exporting(hc, enabled = TRUE)
 }
 
 tt_hc_exporting <- function(hc, last_observation) {
@@ -422,6 +418,10 @@ tt_hc_legend <- function(hc) {
 
 tt_hc_navigator <- function(hc) {
   hc_navigator(hc, enabled = TRUE)
+}
+
+build_hc_rangeSelector <- function(hc, verticalAlign = "bottom") {
+  hc_rangeSelector(hc, verticalAlign = "bottom")
 }
 
 tt_hc_rangeSelector <- function(hc) {
@@ -483,21 +483,8 @@ tt_hc_size <- function(hc) {
   hc_size(hc, height = 1000)
 }
 
-tt_hc_subtitle <- function(hc, last_observation) {
-  
-  # Set parameters for python scripts
-  py$input <- r_to_py(input)
-  
-  # Get instrument details
-  source_python(here::here("./py/get_instruments.py"))
-  
-  # Get instrument description
-  description <- instruments$description[instruments$symbol == input$symbols]
-  
-  exchange <- instruments$exchange[instruments$symbol == input$symbols]
-  
-  hc_subtitle(hc, text = glue("{description} - {exchange}" ), align = "left")
-  
+build_hc_subtitle <- function(hc, text = "Subtitle", align = "left") {
+  hc_subtitle(hc, text = text, align = "left")
 }
 
 tt_hc_timescale <- function(hc) {
@@ -520,12 +507,46 @@ tt_hc_timescale <- function(hc) {
   
 }
 
-tt_hc_title <- function(hc) {
-  hc_title(hc, text = input$symbols, align = "left")
+build_hc_title <- function(hc, text = "Title", align = "left") {
+  hc_title(hc, text = text, align = align)
 }
 
-tt_hc_tooltip <- function(hc) {
-  hc_tooltip(hc, valueDecimals = 2)
+build_hc_tooltip <- function(hc) {
+  hc_tooltip(
+    hc, 
+    borderWidth = 0, 
+    headerShape = "rect", 
+    positioner = JS(
+      "function(width, height, point) {
+        var chart = this.chart,
+          position;
+
+        if (point.isHeader) {
+          position = {
+            x: Math.max(
+              // Left side limit
+              chart.plotLeft,
+              Math.min(
+              point.plotX + chart.plotLeft - width / 2,
+              // Right side limit
+              chart.chartWidth - width - chart.marginRight
+              )
+            ),
+            y: point.plotY
+          };
+        } else {
+          position = {
+            x: point.series.chart.plotLeft,
+            y: point.series.yAxis.top - chart.plotTop
+            };
+        }
+
+        return position;
+      }"
+    ), 
+    shadow = FALSE, 
+    shape = "square" 
+  )
 }
 
 build_matrix <- function(.data, .col = c("tpc", "tvc")) {

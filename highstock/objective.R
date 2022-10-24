@@ -25,6 +25,12 @@ input <- list(
 
 source(here::here("./R/functions.R"))
 
+# How many bars to keep for charting. The higher the number, the longer the load
+bars <- 1250L
+
+options(highcharter.lang = list(thousandsSep = ","))
+options(highcharter.global = list(useUTC = FALSE, timezoneOffset = 1))
+
 # Extend chart to right by how much?
 expand_right <- 20L
 
@@ -48,312 +54,11 @@ ohlc <- xts::xts(
   tz = "America/New_York"
 )
 
-ohlc <- tail(ohlc, n = 1250L)
+ohlc <- tail(ohlc, n = bars)
 
 # Create null series to pad right side of chart
 null_series <- xts(x = 1:expand_right, order.by = Sys.Date() + 1:expand_right)
 null_series[,1] <- NA_integer_
-
-options(highcharter.lang = list(thousandsSep = ","))
-options(highcharter.global = list(useUTC = FALSE, timezoneOffset = 1))
-
-hc <- highchart(type = "stock") %>% 
-  hc_title(text = instruments$symbol, align = "left") %>% 
-  hc_subtitle(
-    text = glue("{instruments$description} - {instruments$exchange} ({input$frequency})"), 
-    align = "left"
-  ) %>% 
-  hc_caption(
-    text = glue("Last Update: {format(last(index(ohlc)), format = '%F %T %Z')}"), 
-    align = "left"
-  ) %>% 
-  hc_credits(
-    enabled = TRUE, 
-    style = list(
-      color = "#000000",
-      fontSize = 10
-    ), 
-    text = "@timtrice"
-  ) %>% 
-  hc_rangeSelector(verticalAlign = "bottom") %>% 
-  hc_tooltip(
-    borderWidth = 0, 
-    headerShape = "rect", 
-    positioner = JS(
-      "function(width, height, point) {
-        var chart = this.chart,
-          position;
-
-        if (point.isHeader) {
-          position = {
-            x: Math.max(
-              // Left side limit
-              chart.plotLeft,
-              Math.min(
-              point.plotX + chart.plotLeft - width / 2,
-              // Right side limit
-              chart.chartWidth - width - chart.marginRight
-              )
-            ),
-            y: point.plotY
-          };
-        } else {
-          position = {
-            x: point.series.chart.plotLeft,
-            y: point.series.yAxis.top - chart.plotTop
-            };
-        }
-
-        return position;
-      }"
-    ), 
-    shadow = FALSE, 
-    shape = "square" 
-  ) %>% 
-  # YAxis 0
-  hc_add_yAxis(
-    title = list(text = instruments$symbol), 
-    relative = 4,
-    labels = list(
-      align = "left", 
-      format = "${value}"
-    )
-  ) %>% 
-  hc_add_series(
-    # OHLC
-    data = ohlc, 
-    color = "#000000", 
-    dataGrouping = list(enabled = FALSE), 
-    id = "ohlc", 
-    name = instruments$symbol, 
-    tooltip = list(
-      valueDecimals = 2, 
-      valuePrefix = "$"
-    ), 
-    upColor = "#FFFFFF", 
-    yAxis = 0
-  ) %>% 
-  # Dummy series to pad chart to the right
-  hc_add_series(
-    data = null_series, 
-    showInLegend = FALSE, 
-    dataGrouping = list(enabled = FALSE)
-  ) %>% 
-  hc_add_series(
-    # EMA (9)
-    data = EMA(Cl(ohlc), n = input$ema_fast_n), 
-    color = "#0000FF",
-    dataGrouping = list(enabled = FALSE),
-    id = "c_ema_f",
-    lineWidth = 1,
-    marker = list(
-      enabled = FALSE, 
-      radius = 0
-    ),
-    name = "EMA(9)", 
-    states = list(hover = list(enabled = FALSE)), 
-    tooltip = list(
-      valueDecimals = 2, 
-      valuePrefix = "$"
-    ), 
-    type = "line",
-    yAxis = 0
-  ) %>%
-  hc_add_series(
-    # EMA (21)
-    data = EMA(Cl(ohlc), n = input$ema_slow_n), 
-    color = "#FF0000",
-    dataGrouping = list(enabled = FALSE),
-    id = "c_ema_s",
-    lineWidth = 1,
-    marker = list(
-      enabled = FALSE, 
-      radius = 0
-    ),
-    name = "EMA(21)", 
-    states = list(hover = list(enabled = FALSE)), 
-    tooltip = list(
-      valueDecimals = 2, 
-      valuePrefix = "$"
-    ), 
-    type = "line",
-    yAxis = 0
-  ) %>%
-  # YAxis 1
-  hc_add_yAxis(
-    title = list(text = "Volume"), 
-    relative = 1,
-    labels = list(
-      align = "left"
-    ), 
-    # maxPadding = 0, 
-    # offset = 0, 
-    resize = list(enabled = TRUE), 
-    title = list(text = "Volume")
-  ) %>% 
-  hc_add_series(
-    # Volume
-    data = ohlc$volume, 
-    color = "#89CFF0", 
-    dataGrouping = list(enabled = FALSE), 
-    id = "volume", 
-    marker = list(
-      enabled = FALSE, 
-      radius = 0
-    ),
-    name = "Volume", 
-    states = list(hover = list(enabled = FALSE)), 
-    type = "column", 
-    yAxis = 1
-  ) %>% 
-  hc_add_series(
-    data = ohlc$vsma, 
-    color = "#FF0000", 
-    dataGrouping = list(enabled = FALSE), 
-    id = "vsma", 
-    lineWidth = 1, 
-    marker = list(
-      enabled = FALSE, 
-      radius = 0
-    ),
-    name = "VSMA", 
-    states = list(hover = list(enabled = FALSE)), 
-    type = "line", 
-    yAxis = 1
-  ) %>% 
-  # YAxis 2
-  hc_add_yAxis(
-    labels = list(align = "left"), 
-    margin = 0, 
-    maxPadding = 0, 
-    minPadding = 0, 
-    offset = 0, 
-    plotLines = list(
-      list(
-        value = 0.25, 
-        width = 1, 
-        color = "#00FF00"
-      ),
-      list(
-        value = 0, 
-        width = 2, 
-        color = "#000000"
-      ),
-      list(
-        value = -0.25, 
-        width = 1, 
-        color = "#FF0000"
-      )
-    ), 
-    softMax = 0.25, 
-    softMin = -0.25, 
-    relative = 1, 
-    resize = list(enabled = TRUE), 
-    title = list(text = "TRS")
-  ) %>% 
-  hc_add_series(
-    data = EMA(ohlc$trs, n = input$trs_fast_n), 
-    color = "#FF0000",
-    dataGrouping = list(enabled = FALSE),
-    id = "trs_ema_f",
-    lineWidth = 1,
-    marker = list(
-      enabled = FALSE, 
-      radius = 0
-    ),
-    name = "TRS EMA(9)", 
-    states = list(hover = list(enabled = FALSE)), 
-    tooltip = list(
-      valueDecimals = 2
-    ), 
-    type = "line",
-    yAxis = 2
-  ) %>% 
-  hc_add_series(
-    data = EMA(ohlc$trs, n = input$trs_slow_n), 
-    color = "#0000FF",
-    dataGrouping = list(enabled = FALSE),
-    id = "trs_ema_s",
-    lineWidth = 1,
-    marker = list(
-      enabled = FALSE, 
-      radius = 0
-    ),
-    name = "TRS EMA(21)", 
-    states = list(hover = list(enabled = FALSE)), 
-    tooltip = list(
-      valueDecimals = 2
-    ), 
-    type = "line",
-    yAxis = 2
-  ) %>% 
-  # YAxis 3
-  hc_add_yAxis(
-    labels = list(align = "left"), 
-    margin = 0, 
-    maxPadding = 0, 
-    minPadding = 0, 
-    offset = 0, 
-    plotLines = list(
-      list(
-        value = 0.1, 
-        width = 1, 
-        color = "#00FF00"
-      ),
-      list(
-        value = 0, 
-        width = 2, 
-        color = "#000000"
-      ),
-      list(
-        value = -0.1, 
-        width = 1, 
-        color = "#FF0000"
-      )
-    ), 
-    relative = 1, 
-    resize = list(enabled = TRUE), 
-    softMax = 0.1, 
-    softMin = -0.1, 
-    title = list(text = "TRV")
-  ) %>% 
-  hc_add_series(
-    data = EMA(ohlc$trv, n = input$trv_fast_n), 
-    color = "#FF0000",
-    dataGrouping = list(enabled = FALSE),
-    id = "trv_ema_f",
-    lineWidth = 1,
-    marker = list(
-      enabled = FALSE, 
-      radius = 0
-    ),
-    name = "TRV EMA(9)", 
-    states = list(hover = list(enabled = FALSE)), 
-    tooltip = list(
-      valueDecimals = 2
-    ), 
-    type = "line",
-    yAxis = 3
-  ) %>% 
-  hc_add_series(
-    data = EMA(ohlc$trv, n = input$trv_slow_n), 
-    color = "#0000FF",
-    dataGrouping = list(enabled = FALSE),
-    id = "trv_ema_s",
-    lineWidth = 1,
-    marker = list(
-      enabled = FALSE, 
-      radius = 0
-    ),
-    name = "TRV EMA(21)", 
-    states = list(hover = list(enabled = FALSE)), 
-    tooltip = list(
-      valueDecimals = 2
-    ), 
-    type = "line",
-    yAxis = 3
-  ) %>% 
-  hc_add_dependency(name = "modules/annotations-advanced.js")
 
 annotations <- readr::read_csv(
   file = here::here("./data/annotations.csv"), 
@@ -412,7 +117,7 @@ annotations <- readr::read_csv(
 
 annotations <- dplyr::filter(
   annotations, 
-  symbol == "AAPL", 
+  symbol == input$symbols, 
   type == "infinityLine"
 )
 
@@ -455,7 +160,9 @@ labels <- read_csv(
   )
 )
 
-labels <- mutate(labels, point.x = lubridate::force_tz(point.x, tzone = "America/Chicago"))
+labels <- mutate(
+  labels, 
+  point.x = lubridate::force_tz(point.x, tzone = "America/Chicago"))
 
 labels <- filter(
   labels, 
@@ -466,10 +173,250 @@ labels <- filter(
 labels <- map(.x = 1:nrow(labels), 
               .f = ~ build_hc_labels(labels[.x,]))
 
-hc %>% 
-  hc_add_annotations(infinity_lines) %>% 
-  hc_add_annotation(
-    # labelOptions = label_options,
-    labels = labels
+hc <- highchart(type = "stock", theme = hc_theme_elementary()) %>% 
+  build_hc_title(text = instruments$symbol) %>% 
+  build_hc_subtitle(
+    text = glue(
+      "{instruments$description} - {instruments$exchange} ({input$frequency})"
+    )) %>% 
+  build_hc_caption(
+    text = glue(
+      "Last Update: {format(last(index(ohlc)), format = '%F %T %Z')}"
+    )) %>% 
+  build_hc_credits(
+    text = "@timtrice", 
+    href = "https://timtrice.substack.com/") %>% 
+  build_hc_rangeSelector() %>% 
+  build_hc_exporting() %>% 
+  build_hc_tooltip() %>% 
+  hc_add_dependency(name = "modules/annotations-advanced.js") %>% 
+  # OHLC (yAxis 0)
+  hc_add_yAxis(title = list(text = instruments$symbol), 
+               relative = 4,
+               labels = list(
+                 align = "left", 
+                 format = "${value}"
+               )) %>% 
+  # Volume (yAxis 1)
+  hc_add_yAxis(title = list(text = "Volume"), 
+               relative = 1,
+               labels = list(
+                 align = "left"
+               ), 
+               # maxPadding = 0, 
+               # offset = 0, 
+               resize = list(enabled = TRUE), 
+               title = list(text = "Volume")) %>% 
+  # TRS (yAxis 2)
+  hc_add_yAxis(labels = list(align = "left"), 
+               margin = 0, 
+               maxPadding = 0, 
+               minPadding = 0, 
+               offset = 0, 
+               plotLines = list(
+                 list(
+                   value = 0.25, 
+                   width = 1, 
+                   color = "#00FF00"
+                 ),
+                 list(
+                   value = 0, 
+                   width = 2, 
+                   color = "#000000"
+                 ),
+                 list(
+                   value = -0.25, 
+                   width = 1, 
+                   color = "#FF0000"
+                 )
+               ), 
+               softMax = 0.25, 
+               softMin = -0.25, 
+               relative = 1, 
+               resize = list(enabled = TRUE), 
+               title = list(text = "TRS")) %>% 
+  # TRV (yAxis 2)
+  hc_add_yAxis(labels = list(align = "left"), 
+               margin = 0, 
+               maxPadding = 0, 
+               minPadding = 0, 
+               offset = 0, 
+               plotLines = list(
+                 list(
+                   value = 0.1, 
+                   width = 1, 
+                   color = "#00FF00"
+                 ),
+                 list(
+                   value = 0, 
+                   width = 2, 
+                   color = "#000000"
+                 ),
+                 list(
+                   value = -0.1, 
+                   width = 1, 
+                   color = "#FF0000"
+                 )
+               ), 
+               relative = 1, 
+               resize = list(enabled = TRUE), 
+               softMax = 0.1, 
+               softMin = -0.1, 
+               title = list(text = "TRV"))
+
+hc <- 
+  hc %>% 
+  # OHLC data
+  hc_add_series(data = ohlc, 
+                color = "#000000", 
+                dataGrouping = list(enabled = FALSE), 
+                id = "ohlc", 
+                name = instruments$symbol, 
+                tooltip = list(
+                  valueDecimals = 2, 
+                  valuePrefix = "$"
+                ), 
+                upColor = "#FFFFFF", 
+                yAxis = 0) %>% 
+  # Dummy series to pad chart to the right
+  hc_add_series(data = null_series, 
+                showInLegend = FALSE, 
+                dataGrouping = list(enabled = FALSE)
   ) %>% 
-  hc_exporting(enabled = TRUE)
+  # EMA (9)
+  hc_add_series(data = EMA(Cl(ohlc), n = input$ema_fast_n), 
+                color = "#0000FF",
+                dataGrouping = list(enabled = FALSE),
+                id = "c_ema_f",
+                lineWidth = 1,
+                marker = list(
+                  enabled = FALSE, 
+                  radius = 0
+                ),
+                name = "EMA(9)", 
+                states = list(hover = list(enabled = FALSE)), 
+                tooltip = list(
+                  valueDecimals = 2, 
+                  valuePrefix = "$"
+                ), 
+                type = "line",
+                yAxis = 0) %>%
+  # EMA (21)
+  hc_add_series(data = EMA(Cl(ohlc), n = input$ema_slow_n), 
+                color = "#FF0000",
+                dataGrouping = list(enabled = FALSE),
+                id = "c_ema_s",
+                lineWidth = 1,
+                marker = list(
+                  enabled = FALSE, 
+                  radius = 0
+                ),
+                name = "EMA(21)", 
+                states = list(hover = list(enabled = FALSE)), 
+                tooltip = list(
+                  valueDecimals = 2, 
+                  valuePrefix = "$"
+                ), 
+                type = "line",
+                yAxis = 0) %>%
+  # Volume
+  hc_add_series(data = ohlc$volume, 
+                color = "#89CFF0", 
+                dataGrouping = list(enabled = FALSE), 
+                id = "volume", 
+                marker = list(
+                  enabled = FALSE, 
+                  radius = 0
+                ),
+                name = "Volume", 
+                states = list(hover = list(enabled = FALSE)), 
+                type = "column", 
+                yAxis = 1) %>% 
+  # VSMA
+  hc_add_series(data = ohlc$vsma, 
+                color = "#FF0000", 
+                dataGrouping = list(enabled = FALSE), 
+                id = "vsma", 
+                lineWidth = 1, 
+                marker = list(
+                  enabled = FALSE, 
+                  radius = 0
+                ),
+                name = "VSMA", 
+                states = list(hover = list(enabled = FALSE)), 
+                type = "line", 
+                yAxis = 1)
+
+hc <- 
+  hc %>% 
+  hc_add_series(data = EMA(ohlc$trs, n = input$trs_fast_n), 
+                color = "#FF0000",
+                dataGrouping = list(enabled = FALSE),
+                id = "trs_ema_f",
+                lineWidth = 1,
+                marker = list(
+                  enabled = FALSE, 
+                  radius = 0
+                ),
+                name = "TRS EMA(9)", 
+                states = list(hover = list(enabled = FALSE)), 
+                tooltip = list(
+                  valueDecimals = 2
+                ), 
+                type = "line",
+                yAxis = 2) %>% 
+  hc_add_series(data = EMA(ohlc$trs, n = input$trs_slow_n), 
+                color = "#0000FF",
+                dataGrouping = list(enabled = FALSE),
+                id = "trs_ema_s",
+                lineWidth = 1,
+                marker = list(
+                  enabled = FALSE, 
+                  radius = 0
+                ),
+                name = "TRS EMA(21)", 
+                states = list(hover = list(enabled = FALSE)), 
+                tooltip = list(
+                  valueDecimals = 2
+                ), 
+                type = "line",
+                yAxis = 2) %>% 
+  hc_add_series(data = EMA(ohlc$trv, n = input$trv_fast_n), 
+                color = "#FF0000",
+                dataGrouping = list(enabled = FALSE),
+                id = "trv_ema_f",
+                lineWidth = 1,
+                marker = list(
+                  enabled = FALSE, 
+                  radius = 0
+                ),
+                name = "TRV EMA(9)", 
+                states = list(hover = list(enabled = FALSE)), 
+                tooltip = list(
+                  valueDecimals = 2
+                ), 
+                type = "line",
+                yAxis = 3) %>% 
+  hc_add_series(data = EMA(ohlc$trv, n = input$trv_slow_n), 
+                color = "#0000FF",
+                dataGrouping = list(enabled = FALSE),
+                id = "trv_ema_s",
+                lineWidth = 1,
+                marker = list(
+                  enabled = FALSE, 
+                  radius = 0
+                ),
+                name = "TRV EMA(21)", 
+                states = list(hover = list(enabled = FALSE)), 
+                tooltip = list(
+                  valueDecimals = 2
+                ), 
+                type = "line",
+                yAxis = 3)
+
+hc <- 
+  hc %>% 
+  hc_add_annotations(infinity_lines) %>% 
+  hc_add_annotation(labels = labels)
+
+hc
