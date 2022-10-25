@@ -102,3 +102,184 @@ ohlc %>%
     y = "True Relative Strength"
   ) + 
   theme_bw()
+
+##----trs-line-highchart--------------------------------------------------------
+# df_trs <- 
+#   ohlc %>%
+#   filter(symbol != params$market)
+# 
+# df_trs <- split(df_trs, f = df_trs$symbol)
+# 
+# df_trs_names <- map_chr(df_trs, ~ .x$symbol[1])
+# 
+# names(df_trs) <- df_trs_names
+# 
+# df_trs <- map(.x = df_trs, 
+#             .f = ~ xts::xts(
+#               x = .x[, -c(1:2)], 
+#               order.by = as.POSIXct(.x$datetime), 
+#               tz = "America/New_York"
+#             ))
+# 
+# highchart(type = "stock", theme = hc_theme_elementary()) %>%
+#   hc_add_yAxis(title = list(text = "XLB"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                ), 
+#                plotLines = list(
+#                  list(
+#                    color = "#000000", 
+#                    dashStyle = "Dot", 
+#                    value = 0
+#                  )
+#                )) %>%
+#   hc_add_series(data = df_trs$XLB$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 0) %>% 
+#   hc_add_series(data = df_trs$XLB$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 0) %>% 
+#   hc_add_yAxis(title = list(text = "XLC"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLC$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 1) %>% 
+#   hc_add_series(data = df_trs$XLC$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 1) %>% 
+#   hc_add_yAxis(title = list(text = "XLE"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLE$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 2) %>% 
+#   hc_add_series(data = df_trs$XLE$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 2) %>% 
+#   hc_add_yAxis(title = list(text = "XLF"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLF$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 3) %>% 
+#   hc_add_series(data = df_trs$XLF$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 3) %>% 
+#   hc_add_yAxis(title = list(text = "XLI"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLI$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 4) %>% 
+#   hc_add_series(data = df_trs$XLI$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 4) %>% 
+#   hc_add_yAxis(title = list(text = "XLK"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLK$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 5) %>% 
+#   hc_add_series(data = df_trs$XLK$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 5) %>% 
+#   hc_add_yAxis(title = list(text = "XLP"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLP$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 6) %>% 
+#   hc_add_series(data = df_trs$XLP$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 6) %>% 
+#   hc_add_yAxis(title = list(text = "XLRE"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLRE$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 7) %>% 
+#   hc_add_series(data = df_trs$XLRE$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 7) %>% 
+#   hc_add_yAxis(title = list(text = "XLU"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLU$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 8) %>% 
+#   hc_add_series(data = df_trs$XLU$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 8) %>% 
+#   hc_add_yAxis(title = list(text = "XLV"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLV$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 9) %>% 
+#   hc_add_series(data = df_trs$XLV$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 9) %>% 
+#   hc_add_yAxis(title = list(text = "XLY"),
+#                relative = 1,
+#                labels = list(
+#                  align = "left",
+#                  format = "${value}"
+#                )) %>%
+#   hc_add_series(data = df_trs$XLY$trs_f, 
+#                 type = "line", 
+#                 color = "#0000FF", 
+#                 yAxis = 10) %>% 
+#   hc_add_series(data = df_trs$XLY$trs_s, 
+#                 type = "line", 
+#                 color = "#FF0000", 
+#                 yAxis = 10)
