@@ -10,19 +10,19 @@ import sys
 import tda
 
 # args = {
-#   "symbols": "AAPL",
-#   "market": "SPY",
+#   "symbols": "XRAY",
+#   # "market": "SPY",
 #   "start_datetime": "1970-01-01",
 #   "end_datetime": datetime.datetime.today(),
-#   "frequency": "D1",
-#   "atr_n": 10,
-#   "vsma_n": 10, 
-  # "ema_fast_n": 9,
-  # "ema_slow_n": 21,
-  # "trs_fast_n": 9,
-  # "trs_slow_n": 21,
-  # "trv_fast_n": 9,
-  # "trv_slow_n": 21
+#   "frequency": "D1"
+#   # "atr_n": 10,
+#   # "vsma_n": 10,
+#   # "ema_fast_n": 9,
+#   # "ema_slow_n": 21,
+#   # "trs_fast_n": 9,
+#   # "trs_slow_n": 21,
+#   # "trv_fast_n": 9,
+#   # "trv_slow_n": 21
 # }
 
 load_dotenv()
@@ -130,7 +130,7 @@ async def get_candles(symbol: str, args: dict) -> None:
   # Convert timezone to EST/EDT
   candles.datetime = candles.datetime.dt.tz_convert("America/New_York")
 
-  candles = await calc_studies(candles, args)
+  # candles = await calc_studies(candles, args)
 
   return(candles)
 
@@ -234,35 +234,35 @@ async def get_ohlc(args):
   if not isinstance(args["symbols"], list):
     args["symbols"] = args["symbols"].split()
   
-  # Append market to front of list. Will need it to calculate 
-  # trs and trv of subsequent symbols.
-  args["symbols"].insert(0, args["market"])
+  # # Append market to front of list. Will need it to calculate 
+  # # trs and trv of subsequent symbols.
+  # args["symbols"].insert(0, args["market"])
   
   # Get OHLC data and run the calculations we can.
   ohlc = await asyncio.gather(
     *(get_candles(symbol, args) for symbol in args["symbols"])
   )
   
-  market_df = ohlc[0]
+  # market_df = ohlc[0]
   
-  # Remove market from symbols now. Its job is done.
-  args["symbols"].remove(args["market"])
+  # # Remove market from symbols now. Its job is done.
+  # args["symbols"].remove(args["market"])
 
-  # Now should have all OHLC and calcs but need to add more calculations based 
-  # on the relativity of watchlist symbols to the market.
-  ohlc = await asyncio.gather(
-    *(calc_relative(ohlc[y], ohlc[0], args) for y in range(1, len(ohlc)))
-  )
+  # # Now should have all OHLC and calcs but need to add more calculations based 
+  # # on the relativity of watchlist symbols to the market.
+  # ohlc = await asyncio.gather(
+  #   *(calc_relative(ohlc[y], ohlc[0], args) for y in range(1, len(ohlc)))
+  # )
   
-  # # Reinsert market dataframe back into list.
-  ohlc.insert(0, market_df)
+  # # # Reinsert market dataframe back into list.
+  # ohlc.insert(0, market_df)
 
   ohlc = pd.concat(ohlc).reset_index(drop = True)
   
-  ohlc = ohlc[
-    ["datetime", "symbol", "open", "high", "low", "close", "volume", "pc", 
-    "tr", "atr", "tpc", "trs", "trs_f", "trs_s", "vsma", "tvc", "trv", "trv_f", 
-    "trv_s"]]
+  # ohlc = ohlc[
+  #   ["datetime", "symbol", "open", "high", "low", "close", "volume", "pc", 
+  #   "tr", "atr", "tpc", "trs", "trs_f", "trs_s", "vsma", "tvc", "trv", "trv_f", 
+  #   "trv_s"]]
 
   # Close asynchronous client
   await client.close_async_session()
