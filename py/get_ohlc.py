@@ -1,5 +1,4 @@
-from dotenv import load_dotenv
-
+import argparse
 import asyncio
 import atexit
 import datetime
@@ -8,24 +7,62 @@ import os
 import pandas as pd
 import sys
 import tda
+import time
 
-# args = {
-#   "symbols": "XRAY",
-#   # "market": "SPY",
-#   "start_datetime": "1970-01-01",
-#   "end_datetime": datetime.datetime.today(),
-#   "frequency": "D1"
-#   # "atr_n": 10,
-#   # "vsma_n": 10,
-#   # "ema_fast_n": 9,
-#   # "ema_slow_n": 21,
-#   # "trs_fast_n": 9,
-#   # "trs_slow_n": 21,
-#   # "trv_fast_n": 9,
-#   # "trv_slow_n": 21
-# }
+from itertools import chain
 
-load_dotenv()
+API_KEY = '6ZR9UQYWESNFIVKRYSCXCC7WAK3HVI8C@AMER.OAUTHAP'
+REDIRECT_URI = 'http://localhost:3000'
+TOKEN_PATH = 'token.json'
+TDA_IND_ACCOUNT = 863954397
+
+parser = argparse.ArgumentParser(
+  description = "Retrieve OHLCV Data and add technicals.")
+
+parser.add_argument("-s", "--symbols", default = "", type = str, 
+                    nargs = "+", 
+                    help = "Symbol(s) to process.")
+
+parser.add_argument("-l", "--list", default = "SPY", type = str, 
+                    help = "Symbol(s) to process. ")
+
+parser.add_argument("-m", "--market", default = "SPY", type = str, 
+                    help = "Market symbol")
+
+parser.add_argument("-b", "--start_date", default = "1970-01-01", 
+                    help = "Start date")
+
+parser.add_argument("-e", "--end_date", default = datetime.datetime.today(), 
+                    help = "End date")
+
+parser.add_argument("-f", "--frequency", default = "D1", type = str, 
+                    help = "Data frequency.")
+
+parser.add_argument("-a", "--atr_n", default = 10, type = int, 
+                    help = "ATR Window")
+
+parser.add_argument("-v", "--vsma_n", default = 10, type = int, 
+                    help = "Volume SMA Window")
+
+parser.add_argument("-ef", "--ema_fast_n", default = 9, type = int, 
+                    help = "Fast EMA on Close")
+
+parser.add_argument("-es", "--ema_slow_n", default = 21, type = int, 
+                    help = "Slow EMA on Close")
+
+parser.add_argument("-rsf", "--trs_fast_n", default = 9, 
+                    type = int, help = "Fast EMA on relative price")
+
+parser.add_argument("-rss", "--trs_slow_n", default = 21, 
+                    type = int, help = "Slow EMA on relative price")
+
+parser.add_argument("-rvf", "--trv_fast_n", default = 9, 
+                    type = int, help = "Fast EMA on relative volume")
+
+parser.add_argument("-rvs", "--trv_slow_n", default = 21, 
+                    type = int, help = "Slow EMA on relative volume")
+
+args = parser.parse_args()
 
 def make_webdriver():
 
@@ -38,77 +75,77 @@ def make_webdriver():
 
 # Create a new client
 client = tda.auth.easy_client(
-    api_key = os.environ.get("API_KEY"),
-    redirect_uri = os.environ.get("REDIRECT_URI"),
+    api_key = API_KEY,
+    redirect_uri = REDIRECT_URI,
     token_path = '/home/timtrice/Projects/trading/token.json',
     webdriver_func = make_webdriver, 
     asyncio = True)
 
 async def get_candles(symbol: str, args: dict) -> None:
-  
+
   await asyncio.sleep(0)
 
-  # If start_datetime is not None and is not a datetime.datetime
+  # If start_date is not None and is not a datetime.datetime
   # object, convert to one.
-  if not args["start_datetime"] is None:
-    if not isinstance(args["start_datetime"], datetime.datetime):
-      args["start_datetime"] = datetime.datetime.strptime(
-        str(args["start_datetime"]), "%Y-%m-%d")
+  if not args.start_date is None:
+    if not isinstance(args.start_date, datetime.datetime):
+      args.start_date = datetime.datetime.strptime(
+        str(args.start_date), "%Y-%m-%d")
 
-  # Same as above for end_datetime
-  if not args["end_datetime"] is None:
-    if not isinstance(args["end_datetime"], datetime.datetime):
-      args["end_datetime"] = datetime.datetime.strptime(
-        str(args["end_datetime"]), "%Y-%m-%d")
+  # Same as above for end_date
+  if not args.end_date is None:
+    if not isinstance(args.end_date, datetime.datetime):
+      args.end_date = datetime.datetime.strptime(
+        str(args.end_date), "%Y-%m-%d")
 
   # Get ohlc data
-  if args["frequency"] == "M1":
+  if args.frequency == "M1":
     r = await client.get_price_history_every_minute(
       symbol, 
-      start_datetime = args["start_datetime"],
-      end_datetime = args["end_datetime"],
+      start_datetime = args.start_date,
+      end_datetime = args.end_date,
       need_extended_hours_data = False
     )
-  elif args["frequency"] == "M5":
+  elif args.frequency == "M5":
     r = await client.get_price_history_every_five_minutes(
       symbol, 
-      start_datetime = args["start_datetime"],
-      end_datetime = args["end_datetime"],
+      start_datetime = args.start_date,
+      end_datetime = args.end_date,
       need_extended_hours_data = False
     )
-  elif args["frequency"] == "M10":
+  elif args.frequency == "M10":
     r = await client.get_price_history_every_ten_minutes(
       symbol, 
-      start_datetime = args["start_datetime"],
-      end_datetime = args["end_datetime"],
+      start_datetime = args.start_date,
+      end_datetime = args.end_date,
       need_extended_hours_data = False
     )
-  elif args["frequency"] == "M15":
+  elif args.frequency == "M15":
     r = await client.get_price_history_every_fifteen_minutes(
       symbol, 
-      start_datetime = args["start_datetime"],
-      end_datetime = args["end_datetime"],
+      start_datetime = args.start_date,
+      end_datetime = args.end_date,
       need_extended_hours_data = False
     )
-  elif args["frequency"] == "M30":
+  elif args.frequency == "M30":
     r = await client.get_price_history_every_thirty_minutes(
       symbol, 
-      start_datetime = args["start_datetime"],
-      end_datetime = args["end_datetime"],
+      start_datetime = args.start_date,
+      end_datetime = args.end_date,
       need_extended_hours_data = False
     )
-  elif args["frequency"] == "D1":
+  elif args.frequency == "D1":
     r = await client.get_price_history_every_day(
       symbol, 
-      start_datetime = args["start_datetime"],
-      end_datetime = args["end_datetime"],
+      start_datetime = args.start_date,
+      end_datetime = args.end_date,
       need_extended_hours_data = False
     )
-  elif args["frequency"] == "W1":
+  elif args.frequency == "W1":
     r = await client.get_price_history_every_week(
       symbol, 
-      start_datetime = args["start_datetime"],
-      end_datetime = args["end_datetime"],
+      start_datetime = args.start_date,
+      end_datetime = args.end_date,
       need_extended_hours_data = False
     )
 
@@ -120,6 +157,9 @@ async def get_candles(symbol: str, args: dict) -> None:
     meta = ["symbol"], 
     record_path = ["candles"]
   )
+
+  if candles.empty:
+    print(symbol + " is empty.")
   
   # Convert `datetime` from milliseconds to ymd_hms format
   candles["datetime"] = pd.to_datetime(candles["datetime"], unit = "ms")
@@ -130,7 +170,9 @@ async def get_candles(symbol: str, args: dict) -> None:
   # Convert timezone to EST/EDT
   candles.datetime = candles.datetime.dt.tz_convert("America/New_York")
 
-  # candles = await calc_studies(candles, args)
+  candles = await calc_studies(candles, args)
+
+  print(candles.info(verbose = True))
 
   return(candles)
 
@@ -154,28 +196,28 @@ async def calc_studies(candles: pd.DataFrame, args: dict):
   
   # Calculate ATR
   candles["atr"] = candles["tr"].ewm(
-    alpha = 1/args["atr_n"], adjust = False).mean()
+    alpha = 1/args.atr_n, adjust = False).mean()
   
   # Calculate TPC (True Price Change)
   candles["tpc"] = candles["pc"]/candles["atr"]
   
   # Add fast ema.
   candles["ema_f"] = candles["close"].ewm(
-    span = args["ema_fast_n"],
+    span = args.ema_fast_n,
     adjust = False
   ).mean()
   
   # Add slow ema
   candles["ema_s"] = candles["close"].ewm(
-    span = args["ema_slow_n"],
+    span = args.ema_slow_n,
     adjust = False
   ).mean()
 
-  if args["frequency"] in ("M1", "M5", "M10", "M15", "M30"):
+  if args.frequency in ("M1", "M5", "M10", "M15", "M30"):
       
     vsma = candles.groupby(
-      (candles.datetime - candles.datetime.dt.normalize()))["volume"].rolling(
-        args["vsma_n"]).mean().reset_index()
+      (candles.datetime - candles.datetime.dt.normalize()))["volume"]. \
+        rolling(args.vsma_n).mean().reset_index()
     
     vsma = vsma.sort_values(by = ["level_1"])
     
@@ -191,84 +233,42 @@ async def calc_studies(candles: pd.DataFrame, args: dict):
   
   else: 
     
-    candles["vsma"] = candles["volume"].rolling(args["vsma_n"]).mean()
+    candles["vsma"] = candles["volume"].rolling(args.vsma_n).mean()
     
     candles["tvc"] = candles["volume"]/candles["vsma"]
   
   return (candles)
 
-async def calc_relative(x: pd.DataFrame, y: pd.DataFrame, args: dict):
-    
-    z = pd.merge(
-      x, 
-      y[["datetime", "close", "tpc", "tvc"]], 
-      how = "left", 
-      on = "datetime")
-
-    z["trs"] = z["tpc_x"] - z["tpc_y"]
-    
-    z["trv"] = z["tvc_x"] - z["tvc_y"]
-    
-    z = z.drop(["tpc_y", "tvc_y"], axis = 1)
-    
-    z = z.rename(
-      columns = {"close_x": "close", "tpc_x": "tpc", "tvc_x": "tvc", "close_y": "market"})
-    
-    z["trs_f"] = z["trs"].ewm(
-      span = args["trs_fast_n"],adjust = False).mean()
-    
-    z["trs_s"] = z["trs"].ewm(
-      span = args["trs_slow_n"],adjust = False).mean()
-    
-    z["trv_f"] = z["trv"].ewm(
-      span = args["trv_fast_n"],adjust = False).mean()
-    
-    z["trv_s"] = z["trv"].ewm(
-      span = args["trv_slow_n"],adjust = False).mean()
-    
-    return (z)
-
 async def get_ohlc(args):
 
-  # Verify args["symbols"] is a list. If string, make it a list.
-  if not isinstance(args["symbols"], list):
-    args["symbols"] = args["symbols"].split()
-  
-  # # Append market to front of list. Will need it to calculate 
-  # # trs and trv of subsequent symbols.
-  # args["symbols"].insert(0, args["market"])
-  
   # Get OHLC data and run the calculations we can.
   ohlc = await asyncio.gather(
-    *(get_candles(symbol, args) for symbol in args["symbols"])
+    *(get_candles(symbol, args) for symbol in args.symbols)
   )
-  
-  # market_df = ohlc[0]
-  
-  # # Remove market from symbols now. Its job is done.
-  # args["symbols"].remove(args["market"])
-
-  # # Now should have all OHLC and calcs but need to add more calculations based 
-  # # on the relativity of watchlist symbols to the market.
-  # ohlc = await asyncio.gather(
-  #   *(calc_relative(ohlc[y], ohlc[0], args) for y in range(1, len(ohlc)))
-  # )
-  
-  # # # Reinsert market dataframe back into list.
-  # ohlc.insert(0, market_df)
 
   ohlc = pd.concat(ohlc).reset_index(drop = True)
-  
-  # ohlc = ohlc[
-  #   ["datetime", "symbol", "open", "high", "low", "close", "volume", "pc", 
-  #   "tr", "atr", "tpc", "trs", "trs_f", "trs_s", "vsma", "tvc", "trv", "trv_f", 
-  #   "trv_s"]]
 
   # Close asynchronous client
   await client.close_async_session()
 
+  # ohlc = ohlc.rename(columns = {"datetime": "Date", 
+  #   "open": "Open", 
+  #   "high": "High", 
+  #   "low": "Low", 
+  #   "close": "Close", 
+  #   "volume": "Volume", 
+  #   "symbol": "Symbol"})
+  
+  # ohlc = ohlc.set_index("Date")
+  
+  # ohlc.to_pickle("~/Projects/trading/data/ohlc.pkl")
+
+  # ohlc.to_csv("~/Projects/trading/data/ohlc.csv")
+  
   return(ohlc)
 
 if __name__ == '__main__':
+  
+  args.symbols = syms
 
-  ohlc = asyncio.run(get_ohlc(args))
+  asyncio.run(get_ohlc(args))

@@ -1,5 +1,3 @@
-from dotenv import load_dotenv
-
 import asyncio
 import atexit
 import json
@@ -8,11 +6,10 @@ import pandas as pd
 import sys
 import tda
 
-# args = {
-#   "symbols": ["AAPL", "AMD", "NVDA"]
-# }
-
-load_dotenv()
+API_KEY = '6ZR9UQYWESNFIVKRYSCXCC7WAK3HVI8C@AMER.OAUTHAP'
+REDIRECT_URI = 'http://localhost:3000'
+TOKEN_PATH = 'token.json'
+TDA_IND_ACCOUNT = 863954397
 
 def make_webdriver():
 
@@ -25,8 +22,8 @@ def make_webdriver():
 
 # Create a new client
 client = tda.auth.easy_client(
-    api_key = os.environ.get("API_KEY"),
-    redirect_uri = os.environ.get("REDIRECT_URI"),
+    api_key = API_KEY,
+    redirect_uri = REDIRECT_URI,
     token_path = '/home/timtrice/Projects/trading/token.json',
     webdriver_func = make_webdriver, 
     asyncio = True)
